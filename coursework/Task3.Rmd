@@ -320,7 +320,7 @@ your knitted PDF.
 # DO NOT CHANGE ANYTHING IN THIS CODE BLOCK
 required_vars <- vector("list")
 required_vars[[1]] <- list(Var = "MY_STUDENT_ID", type = "numeric", checkfunction = "function(.x) is.numeric(.x) & length(.x) == 1")
-required_vars[[2]] <- list(Var = "MY_NAME", type = "character", checkfunction = "function(.x) is.character(.x) & length(.x) == 1")
+required_vars[[2]] <- list(Var = "MY_NAME", type = "chracter", checkfunction = "function(.x) is.character(.x) & length(.x) == 1")
 required_vars[[3]] <- list(Var = "N_test", type = "numeric", checkfunction = "function(.x) is.numeric(.x) & length(.x) == 1")
 required_vars[[4]] <- list(Var = "N", type = "numeric", checkfunction = "function(.x) is.numeric(.x) & length(.x) == 1")
 required_vars[[5]] <- list(Var = "maindata", type = "data.frame", checkfunction = "is.data.frame")
@@ -359,7 +359,7 @@ if(length(mismatch) > 0){
   cat("==============================================")
   warning("The following required variables are present but either the class or the dimension are wrong")
   for(i in seq_along(mismatch)){
-    message("---> ", mismatch[i], " (Expected: ", required_vars[[mismatch[i]]]$type, " | Current : ", class(required_vars[[mismatch[i]]]$value), ")")
+    message("---> ", mismatch[i], " (Expected: ", required_vars[[missing[i]]]$type, " | Current : ", class(required_vars[[missing[i]]]$value), ")")
   }
 }
 

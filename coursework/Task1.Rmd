@@ -269,7 +269,7 @@ required_vars[[10]] <- list(Var = "bal_acc_final", type = "list", checkfunction 
 required_vars[[11]] <- list(Var = "test_probs", type = "numeric", checkfunction = "is.numeric")
 required_vars[[12]] <- list(Var = "test_bacc", type = "numeric", checkfunction = "function(.x) is.numeric(.x) & length(.x) == 1")
 required_vars[[13]] <- list(Var = "MY_STUDENT_ID", type = "numeric", checkfunction = "function(.x) is.numeric(.x) & length(.x) == 1")
-required_vars[[14]] <- list(Var = "MY_NAME", type = "character", checkfunction = "function(.x) is.character(.x) & length(.x) == 1")
+required_vars[[14]] <- list(Var = "MY_NAME", type = "chracter", checkfunction = "function(.x) is.character(.x) & length(.x) == 1")
 
 for (i in seq_along(required_vars)){
   if(exists(required_vars[[i]]$Var)){
@@ -302,7 +302,7 @@ if(length(mismatch) > 0){
   cat("==============================================")
   warning("The following required variables are present but either the class or the dimension are wrong")
   for(i in seq_along(mismatch)){
-    message("---> ", mismatch[i], " (Expected: ", required_vars[[mismatch[i]]]$type, " | Current : ", class(required_vars[[mismatch[i]]]$value), ")")
+    message("---> ", mismatch[i], " (Expected: ", required_vars[[missing[i]]]$type, " | Current : ", class(required_vars[[missing[i]]]$value), ")")
   }
 }
 

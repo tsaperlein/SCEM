@@ -272,7 +272,7 @@ your knitted PDF.
 # DO NOT CHANGE ANYTHING IN THIS CODE BLOCK
 required_vars <- vector("list")
 required_vars[[1]] <- list(Var = "MY_STUDENT_ID", type = "numeric", checkfunction = "function(.x) is.numeric(.x) & length(.x) == 1")
-required_vars[[2]] <- list(Var = "MY_NAME", type = "character", checkfunction = "function(.x) is.character(.x) & length(.x) == 1")
+required_vars[[2]] <- list(Var = "MY_NAME", type = "chracter", checkfunction = "function(.x) is.character(.x) & length(.x) == 1")
 required_vars[[3]]  <- list(Var = "X_fit", type = "data.frame", checkfunction = "is.data.frame")
 required_vars[[4]]  <- list(Var = "X_tune", type = "data.frame", checkfunction = "is.data.frame")
 required_vars[[5]]  <- list(Var = "X_test", type = "data.frame", checkfunction = "is.data.frame")
@@ -291,7 +291,7 @@ required_vars[[17]]  <- list(Var = "model_us_tuning", type = "glm", checkfunctio
 required_vars[[18]]  <- list(Var = "df_bacc", type = "data.frame", checkfunction = "is.data.frame")
 required_vars[[19]]  <- list(Var = "ci_2prop_ls", type = "function", checkfunction = "is.function")
 required_vars[[20]]  <- list(Var = "ci_us_vs_bl", type = "numeric", checkfunction = "is.numeric")
-required_vars[[21]]  <- list(Var = "pval_2prop", type = "numeric", checkfunction = "is.numeric")
+required_vars[[20]]  <- list(Var = "pval_2prop", type = "numeric", checkfunction = "is.numeric")
 
 for (i in seq_along(required_vars)){
   if(exists(required_vars[[i]]$Var)){
@@ -324,7 +324,7 @@ if(length(mismatch) > 0){
   cat("==============================================")
   warning("The following required variables are present but either the class or the dimension are wrong")
   for(i in seq_along(mismatch)){
-    message("---> ", mismatch[i], " (Expected: ", required_vars[[mismatch[i]]]$type, " | Current : ", class(required_vars[[mismatch[i]]]$value), ")")
+    message("---> ", mismatch[i], " (Expected: ", required_vars[[missing[i]]]$type, " | Current : ", class(required_vars[[missing[i]]]$value), ")")
   }
 }
 
