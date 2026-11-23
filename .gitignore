@@ -1,0 +1,31 @@
+# R, RStudio and Finder state
+.Rhistory
+.Rapp.history
+.RData
+.Ruserdata
+.Rproj.user/
+.DS_Store
+
+# R Markdown and knitr working files
+*_cache/
+*_files/
+*_figure/
+*.knit.md
+*.utf8.md
+
+# Intermediate LaTeX and compilation files
+*.aux
+*.bbl
+*.bcf
+*.blg
+*.fdb_latexmk
+*.fls
+*.lof
+*.log
+*.lot
+*.out
+*.run.xml
+*.synctex*
+*.toc
+*.tex
+.Rtmp*/

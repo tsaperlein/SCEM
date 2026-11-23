@@ -1,0 +1,334 @@
+---
+title: "SCEM Coursework 2026"
+subtitle: "Task II"
+author: YOUR NAME HERE (YOUR STUDENT ID HERE)
+email: your_email_here@bristol.ac.uk
+# ------------------------------------------------
+# No need to change anything after this point.
+abstract: "By submitting this document, the author acknowledges that the work contained therein is their own, created according to the instructions from the coursework brief. The author also declares that any use of AI tools was done in accordance with this coursework's AI usage policy, as stated in the SCEM 2026 Coursework General Instructions."
+editor_options: 
+  markdown: 
+    wrap: 72
+header-includes:
+- \usepackage{graphicx}
+- \usepackage{etoolbox}
+- \usepackage{float}
+- \setlength{\textfloatsep}{2pt}
+- \setlength{\intextsep}{2pt}
+output:
+  pdf_document:
+    df_print: kable
+---
+
+<!--
+INSTRUCTIONS FOR THE DIFFERENT ITEMS IN THIS TASK WILL BE PROVIDED IN "INVISIBLE" BLOCKS SUCH AS THIS ONE, WHICH WILL NOT APPEAR ON THE FINAL PDF.
+-->
+
+<!-- DOCUMENT STRUCTURE 
+The structure of this document is set out below. 
+
+- Anything within "comment" blocks such as this one represents instructions and will not appear in the final PDF. 
+
+- Unless explicitly stated, code chunks should be used with option echo=FALSE so that they also do not appear in the final pdf. This is already set up by default for this document, so you don't need to add it explicitly to every chunk. If you want a specific code chunk to show in the pdf, set echo=TRUE for that 
+block individually. 
+
+- You may want to use options message=FALSE and warning=FALSE for your code chunks to prevent undesired messages/warnings from appearing in the PDF.
+
+- You are free to use as many code chunks as you want for your solution, as long as you keep your code well-organised. Some of the activities will require you to store your results in variables with predefined names, so that they can be auto-checked later. 
+
+- Predefined code chunks marked as "DO NOT CHANGE" should be kept unmodified.
+
+- Section headers should stay in your final submission as provided. If a question requires you to provide a comment, it should appear as regular text in the section related to that question. For example:
+
+-----
+# A section header
+
+Some text explaining your solution...
+
+```{r myChunk, echo=FALSE}
+
+# some_code_here
+
+```
+
+some more text if needed.
+-----
+
+Recall that you can:
+- add references if needed using ^[reference]
+- add direct URLs using <URL>, or hyperlinks using the notation [text](URL)
+- include inline runnable code, e.g., `r 2+2`
+
+R markdown formatting tips are also available at the end of the "SCEM Coursework 
+General Instructions" document. Check that if needed.
+
+-----------------------
+
+# TASK CONTEXT
+
+In this task, you will continue to explore the performance assessment of predictive approaches for classification tasks, and investigate whether adding a specific preprocessing step improves the performance of the baseline model you fit in your Task I.
+
+Task II will involve:
+
+-	Retrieving the data sets and the fitted model from your Task I.
+- Implementing a one-off preprocessing step to address the issue of class imbalance in your data. 
+- Selecting a suitable statistical test to compare the performance of your "Task I baseline model" vs. your "Task II workflow" (consisting of preprocessing step + baseline model").
+- Fitting the "Task II approach" on your training data, and fine-tuning the classification threshold.
+- Estimating the performance of the "Task II approach".
+- Hypothesis testing to check if the addition of the preprocessing step results in significant performance gains, and estimation of the effect size.
+- Deriving conclusions and recommendations based on your results.
+-->
+
+<!-- Preliminary setup -->
+```{r ID, echo=FALSE}
+## IMPORTANT: 
+## Replace the placeholder values below by your own student ID number and your name.
+
+MY_STUDENT_ID <- 1234567            ## Replace by your own student number
+MY_NAME <- "ENTER YOUR NAME HERE"   ## Replace by your own name
+```
+
+```{r Setup, echo=FALSE, message=FALSE, warning=FALSE}
+## DO NOT CHANGE ANYTHING IN THIS CODE BLOCK
+knitr::opts_chunk$set(echo = FALSE, collapse=TRUE)
+ignore <- runif(1) # To initialise the PRNG
+
+if(!(is.numeric(MY_STUDENT_ID) & length(MY_STUDENT_ID == 1))){
+  stop("VARIABLE MY_STUDENT_ID MUST BE YOUR VALID **NUMERIC** ID.")
+} 
+if(!(is.character(MY_NAME) & length(MY_NAME == 1))){
+  stop("VARIABLE MY_STUDENT_ID MUST BE YOUR VALID **NUMERIC** ID.")
+} 
+
+# Set up the random number generator for your submission
+set.seed(MY_STUDENT_ID)
+```
+
+<!----------------------->
+
+<!-- INTRODUCTION
+>> TO DO:
+a. (5%) Write a *short* introduction describing what will be done in this task. 
+You can adapt the pre-written introduction to Task I as a template of what this could look like.
+
+b. (2%) Load the file "Task1_sessionInfo.rds" (which was automatically generated when you knitted the your "Task01.Rmd" document) into a variable called `task1`. From this variable, extract the following required objects (use the variable names as given below):
+
+X_fit     <- task1$required_vars$X_fit$value         # training set
+X_tune    <- task1$required_vars$X_tune$value        # tuning (validation) set
+X_test    <- task1$required_vars$X_test$value        # test set
+model_bl  <- task1$required_vars$model_testing$value # baseline model
+thr_bl    <- task1$required_vars$thres_opt$value     # optimal threshold for model_bl
+calc_bacc <- task1$required_vars$calc_bacc$value     # calc_bacc() function
+
+Then remove the `task1` object using the command `rm(task1)` to free up some space.
+
+c. (3%) Check the class imbalance of your training dataset: 
+  - Use function `table()` to check the counts of the different values of variable 'Class' in the training set, `X_fit`. Store the table of counts in a variable `class_counts`.
+  - Divide `class_counts` by the number of rows in `X_fit` to get the class proportions. Store the result in variable `class_props`.
+-->
+
+# Introduction
+In this task, we will continue to explore...
+
+```{r intro, echo=FALSE}
+# some code here
+
+```
+
+
+<!----------------------------------------------------------------------------->
+
+<!-- QUESTION 1
+Following up from the initial baseline model developed in Task I, and given the imbalance in the class proportions indicated in the introduction, we want to test if adding a simple strategy to tackle that imbalance can improve the model performance. In this task, we'll focus only on the simplest rebalancing strategy: random undersampling of the majority class.
+
+>> TO DO:
+a. (5%) Given your training dataset `X_fit` and the class counts that you obtained in the Introduction, generate a balanced version by: 
+  - retaining all observations of the minority class, and 
+  - randomly undersampling the majority class observations 
+
+such that the resulting balanced dataset contains the same number of observations of the negative ("0") and positive ("1") classes. 
+  - Store the balanced dataset as a variable called `X_fit_us` 
+
+b. (5%) Fit a logistic regression model using `glm()` to predict the Class value from the predictive features, using the balanced training set, `X_fit_us`, as the training data.
+  - Store your model as variable `model_us_tuning`
+
+c. (15%) Using your fuction `calc_bacc()` and the data in `X_tune` (both already loaded from Task I in the Introduction), iterate over possible threshold values between 0 and 1 (at steps of 0.01) and calculate, for each threshold:
+  1. the corresponding balanced accuracy of `model_bl` (this will simply reproduce the analysis that you did in Task I), and
+  2. the corresponding balanced accuracy of `model_us_tuning`.
+
+  - Store these results in a data frame called `df_ft`, containing 3 columns: 
+    - 'threshold'
+    - 'bacc_bl' (balanced accuracy values of the baseline model at each threshold)
+    - 'bacc_us' (balanced accuracy values of the new model at each threshold)
+    
+  - Store the optimal threshold value for `model_us_tuning` as a variable called `thr_us`.
+
+d. (10%) Generate a single-panel plot showing the threshold x balanced accuracy curves for 
+both models, with curves coloured by model, and highlighting the point where the maximum value of balanced accuracy was found for each of the models. Provide a short explanation of what the plot is showing, in the context of the problem being investigated in this task.
+  - Note: there is some flexibility for you to choose the best way to do this. Just make sure the plot contains the necessary information, that it is legible, and that you use plot decorations -- title, labels, legends etc. -- in a professional manner.
+  - Tip: you may want to use tidyr to transform `df_ft` into a more ggplot2-friendly format.
+
+e. (5%) After tuning the classification threshold, you can now use the entire training data (fit + tune) and re-fit your model, like you did in Task I:
+  - Combine the entire training data (`X_fit` + `X_tune`) back into a single dataframe called `X_train` (or simply reload it from Task I)
+  - Apply random undersampling of the majority class to `X_train` (like you did in item a.) and store the balanced version as `X_train_us`.
+  - Fit a logistic regression model using `X_train_us` and store it as `model_us`.
+
+-->
+
+## Question 1
+
+```{r somecode, echo=FALSE}
+# some code here
+
+```
+
+Some comment or explanation...
+
+```{r someothercode, echo=FALSE, warning=FALSE}
+# some more code
+```
+
+
+<!----------------------------------------------------------------------------->
+
+<!-- QUESTION 2
+Having now fully developed the second model, we can now proceed to estimate its performance on the test set and compare it against the baseline model. This will allow us to check if the incorporation of class rebalancing by random undersampling of the training set resulted in gains that are statistically significant and practically relevant.
+
+For the purposes of assessing practical relevance, assume that, for the problem being considered in this task, we consider a difference in balanced accuracy of +0.03 as our minimally relevant effect size (MRES).
+
+>> TO DO:
+a. (10%) Estimate the balanced accuracy for both the baseline and the new model:
+  - Estimate the balanced accuracy of `model_us` (using its optimal threshold `thr_us`) on the test data (`X_test`). 
+  - Do the same for `model_bl` (using its own optimal threshold, `thr_bl`).
+  - Using the same confidence interval formula that you used in Task I, estimate the 95% confidence interval for the two balanced accuracy values.
+  - Store the values you just calculated for the baseline and the new model in a data frame called `df_bacc`, with four columns: 
+    - 'Model'
+    - 'Estimate' (with the balanced accuracy estimates)
+    - 'CI.lower' (lower limit of each confidence interval)
+    - 'CI.upper' (upper limit of each confidence interval)
+    
+b. (15%) Generate a plot displaying the two point estimates and associated confidence intervals. As in item 1.d, there is some flexibility for you to choose the best way to do this. Just make sure the plot contains the necessary information, that it is legible, and that you use plot decorations -- title, labels, legends etc. -- in a professional manner.
+
+c. (10%) Now estimate the 95% confidence interval on the "gain" of the new model vs. the baseline -- i.e., a CI on the difference of the two proportions. Again, you will use the large-sample approximate interval. you have to use the formula presented in Montgomery & Runger (2010), Chapter 10.6.3, <https://bris.on.worldcat.org/oclc/798669665> (note that in our case the sample sizes `n1` and `n2` are the same -- for simplicity, we can just call it `n`).
+
+  - Implement a function called "ci_2prop_ls" that takes as inputs two proportions "p1" and "p2", a sample size "n", and a significance level "alpha", and returns the 100(1-alpha)% confidence interval (calculated according to the formula indicated above) as a numeric vector, `c(CI.lower, CI.upper)`.
+  - Use your function `ci_2prop_ls()` to calculate the confidence interval on the "gain" of the new model over the baseline one (i.e., using the balanced accuracy for the new model as your `p1`). Store the the confidence interval returned by your function as a numeric vector called `ci_us_vs_bl`.
+
+d. (15%) Finally, it's time to perform a statistical test on the difference of those two proportions and derive some final conclusions. 
+NOTE: From an examination of the confidence interval calculated in item c. you should already have some idea of whether the difference will be statistically significant or not, and of the estimated magnitude of the difference (the raw "effect size"). You will now simply formalise it in a test of hypotheses. Assume that you want to keep the 95% confidence level for this test.
+Implement the statistical test discussed in Montgomery and Runger (2010), chapter 10.6.1 <https://bris.on.worldcat.org/oclc/798669665>, and calculate the corresponding p-value for the test on the differences of the two balanced accuracies, using a 2-sided alternative hypothesis. 
+  - Store the p-value as variable `pval_2prop`.
+
+-->
+
+## Question 2
+
+Something could be written here...
+
+```{r even_more_code, echo=FALSE, fig.align='center', fig.height=2, fig.width=4}
+# some code. 
+# notice the optional parameters in this code block to control the graphical output
+
+```
+
+
+<!----------------------------------------------------------------------------->
+
+<!-- CONCLUSIONS
+a. (10%) Based on the results of your test, on the estimate/CI on the performance gain of the new model vs. the baseline, and on the minimally relevant effect size set at the start of this question, describe your conclusions and present a recommendation of whether or not random undersampling should be employed as a preprocessing strategy before modelling for the problem under consideration.
+
+--> 
+
+# Conclusions
+
+
+*****
+
+<!-- 
+Add your AI-usage statement below, as needed. Some possible examples:
+
+"Generative AI tools were not used to support any part of this task."
+"ChatGPT (free tier) was used to translate technical terms and refine the wording of conclusions in Question XYZ."
+"Coding of solutions for items XYZ, YZX and ZXY was done with Github Copilot, which was used for code autocompletion."
+
+Please use one of these templates, or write your own AI use statement below. For what is considered a legitimate use of AI in this assessment, please refer to the Coursework General Instructions. 
+--> 
+
+### AI Statement
+
+Enter your statement here.
+
+<!-------------------------------- END OF TASK -------------------------------->
+
+*****
+
+<!---
+The final code chunk below will check that all required variables have been 
+defined and generate a file that you need to submit together with this Rmd and 
+your knitted PDF.
+-->
+
+```{r CheckAndSave, echo=FALSE}
+# DO NOT CHANGE ANYTHING IN THIS CODE BLOCK
+required_vars <- vector("list")
+required_vars[[1]] <- list(Var = "MY_STUDENT_ID", type = "numeric", checkfunction = "function(.x) is.numeric(.x) & length(.x) == 1")
+required_vars[[2]] <- list(Var = "MY_NAME", type = "character", checkfunction = "function(.x) is.character(.x) & length(.x) == 1")
+required_vars[[3]]  <- list(Var = "X_fit", type = "data.frame", checkfunction = "is.data.frame")
+required_vars[[4]]  <- list(Var = "X_tune", type = "data.frame", checkfunction = "is.data.frame")
+required_vars[[5]]  <- list(Var = "X_test", type = "data.frame", checkfunction = "is.data.frame")
+required_vars[[6]]  <- list(Var = "model_bl", type = "glm", checkfunction = "function(.x) any(class(.x) == 'glm')")
+required_vars[[7]]  <- list(Var = "thr_bl", type = "numeric", checkfunction = "function(.x) is.numeric(.x) & length(.x) == 1")
+required_vars[[8]]  <- list(Var = "calc_bacc", type = "function", checkfunction = "is.function")
+required_vars[[9]]  <- list(Var = "class_counts", type = "table", checkfunction = "is.table")
+required_vars[[10]]  <- list(Var = "class_props", type = "table", checkfunction = "is.table")
+required_vars[[11]]  <- list(Var = "X_fit_us", type = "data.frame", checkfunction = "is.data.frame")
+required_vars[[12]]  <- list(Var = "model_us_tuning", type = "glm", checkfunction = "function(.x) any(class(.x) == 'glm')")
+required_vars[[13]]  <- list(Var = "df_ft", type = "data.frame", checkfunction = "is.data.frame")
+required_vars[[14]]  <- list(Var = "thr_us", type = "numeric", checkfunction = "function(.x) is.numeric(.x) & length(.x) == 1")
+required_vars[[15]]  <- list(Var = "X_train", type = "data.frame", checkfunction = "is.data.frame")
+required_vars[[16]]  <- list(Var = "X_train_us", type = "data.frame", checkfunction = "is.data.frame")
+required_vars[[17]]  <- list(Var = "model_us_tuning", type = "glm", checkfunction = "function(.x) any(class(.x) == 'glm')")
+required_vars[[18]]  <- list(Var = "df_bacc", type = "data.frame", checkfunction = "is.data.frame")
+required_vars[[19]]  <- list(Var = "ci_2prop_ls", type = "function", checkfunction = "is.function")
+required_vars[[20]]  <- list(Var = "ci_us_vs_bl", type = "numeric", checkfunction = "is.numeric")
+required_vars[[21]]  <- list(Var = "pval_2prop", type = "numeric", checkfunction = "is.numeric")
+
+for (i in seq_along(required_vars)){
+  if(exists(required_vars[[i]]$Var)){
+    required_vars[[i]]$value <- get(required_vars[[i]]$Var)
+    eval(parse(text = paste0(".checkfun <- ", required_vars[[i]]$checkfunction)))
+    required_vars[[i]]$isConsistent <- .checkfun(required_vars[[i]]$value)
+  } else {
+    required_vars[[i]]$value <- NA
+    required_vars[[i]]$isConsistent <- NA
+  }
+}
+
+consistent <- sapply(required_vars, \(x) x$isConsistent)
+varnames   <- sapply(required_vars, \(x) x$Var)
+vartypes   <- sapply(required_vars, \(x) x$type)
+names(required_vars) <- varnames
+
+missing  <- varnames[is.na(consistent)]
+mismatch <- varnames[!consistent & !is.na(consistent)]
+
+if(length(missing) > 0){
+  cat("==============================================")
+  warning("The following required variables are missing:")
+  for(i in seq_along(missing)){
+    message("---> ", missing[i], " (", required_vars[[missing[i]]]$type, ")")
+  }
+}
+
+if(length(mismatch) > 0){
+  cat("==============================================")
+  warning("The following required variables are present but either the class or the dimension are wrong")
+  for(i in seq_along(mismatch)){
+    message("---> ", mismatch[i], " (Expected: ", required_vars[[mismatch[i]]]$type, " | Current : ", class(required_vars[[mismatch[i]]]$value), ")")
+  }
+}
+
+# Save file for submission
+saveRDS(object = list(session_info  = sessionInfo(), required_vars = required_vars), 
+        file = "Task2_sessionInfo.rds")
+```

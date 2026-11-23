@@ -1,0 +1,200 @@
+---
+title: "SCEM Coursework 2026"
+subtitle: "Example Task – Confidence Intervals"
+author: "YOUR NAME HERE (YOUR STUDENT ID HERE)"
+output:
+  pdf_document:
+    df_print: kable
+header-includes:
+- \usepackage{graphicx}
+- \usepackage{float}
+---
+
+<!-- INSTRUCTIONS
+
+This is a short example of how your solution to a CW task could look like.
+
+Unless otherwise stated, code chunks should use echo=FALSE.
+Keep the section headings unchanged.
+-->
+
+<!----------------------->
+
+<!-- INTRODUCTION
+This is an example of introduction. 
+-->
+
+# Introduction
+In this task, we will explore how confidence intervals can be used to estimate an unknown population mean and quantify the uncertainty associated with that estimate.
+
+We will use simulated data generated from a Normal distribution. Since we know the true population mean in this example, we can investigate how reliably confidence intervals capture the parameter of interest.
+
+```{r setup, echo=FALSE}
+## Replace these values with your own details.
+MY_STUDENT_ID <- 1234567
+MY_NAME <- "Anxious Banana"
+
+set.seed(MY_STUDENT_ID)
+knitr::opts_chunk$set(echo=FALSE, warning=FALSE, message=FALSE)
+```
+
+
+<!-- QUESTION 1 - Calculating a confidence interval (30%)
+Suppose we collect a random sample of 40 observations from a population that follows a Normal distribution with an unknown mean and unknown variance.
+
+We want to estimate the population mean using a 95% confidence interval.
+
+**a. (15%)** Write a function called `mean_CI()` that receives two arguments:
+
+- `x`: a numeric vector containing the sample observations.
+- `alpha`: the significance level.
+
+The function should calculate and return a two-sided confidence interval for the population mean, using the Student's t distribution.
+
+**b. (10%)** Generate a sample using `rnorm() with any value of mean and standard deviation that you like. Then apply your function to the sample `x` to calculate a 95% confidence interval. Store the result in a variable called `CI_mean`.
+
+**c. (5%)** Report the sample mean and the lower and upper confidence limits.
+-->
+
+# Question 1
+
+This question is related to implementing and testing a function to calculate the confidence interval on the mean of a normal variable. The confidence interval is calculated using:
+
+$$
+\bar{x}\pm t_{1-\alpha/2,N-1} \frac{s}{\sqrt{N}}
+$$
+
+where $\bar{x}$ is the sample mean, $s$ is the sample standard deviation and $N$ is the sample size. I implemented a function called `mean_CI` to calculate this function, which takes arguments `x` and `alpha` and returns the CI as a vector.
+
+```{r Q1a, echo = FALSE}
+mean_CI <- function(x, alpha) {
+  
+  xbar <- mean(x)
+  s <- sd(x)
+  N <- length(x)
+  
+  tqnt <- qt(1 - alpha/2, df = N - 1)
+  
+  CI <- c(xbar - tqnt * s / sqrt(N),
+          xbar + tqnt * s / sqrt(N))
+  
+  return(CI)
+}
+```
+
+I then generated a vector `x` containing 40 independent observations drawn from a normal distribution with mean $\mu = 50$ and standard deviation $\sigma = 10$, and applied the function using a significance level of 0.05, corresponding to a 95% confidence interval.
+
+```{r data, echo = FALSE}
+x <- rnorm(n = 40, mean = 50, sd = 10)
+```
+
+```{r Q1b, echo = FALSE}
+CI_mean <- mean_CI(x, alpha = 0.05)
+```
+
+The 95% confidence interval that I obtained was (`r paste(signif(CI_mean, 6), collapse = ",")`), which contains the true value of the parameter.
+
+
+<!-- Question 2 – Simulation and confidence interval coverage (40%)
+
+We now want to investigate how frequently 95% confidence intervals successfully capture the true population mean.
+
+The population mean is known to be 50, and the population standard deviation is 10.
+
+**a. (20%)** Generate 100 independent random samples, each containing 40 observations, from the same Normal distribution.
+
+For each sample, calculate:
+- The sample mean.
+- The lower confidence limit.
+- The upper confidence limit.
+
+Store your results in a dataframe called `sim_CI`, containing the following columns:
+
+- `replicate`: the simulation number.
+- `xbar`: the sample mean.
+- `CI_l`: the lower confidence limit.
+- `CI_u`: the upper confidence limit.
+
+**b. (10%)** Add a logical variable called `captures` to `sim_CI`. It should contain `TRUE` if the confidence interval captures the true population mean (50), and `FALSE` otherwise.
+
+**c. (10%)** Calculate the proportion of confidence intervals that successfully capture the true population mean. Store this result in a variable called `coverage`.
+
+Briefly comment on whether your observed coverage is close to the expected 95%.
+
+-->
+
+# Question 2
+
+Following from the previous question, I investigated the coverage probability of the confidence intervals. For that, I generated 100 different samples from the same underlying distribution, and calculated the sample mean and corresponding 95% CI, and added a logical variable indicating whether each individual CI captured the true parameter value.
+
+```{r Q2a, echo = FALSE}
+nreps <- 100
+
+sim_CI <- data.frame(replicate = 1:nreps,
+                     xbar = NA,
+                     CI_l = NA,
+                     CI_u = NA)
+
+for (i in 1:nreps) {
+  x_sim <- rnorm(n = 40, mean = 50, sd = 10)
+  sim_CI$xbar[i] <- mean(x_sim)
+  CI <- mean_CI(x_sim, alpha = 0.05)
+  sim_CI$CI_l[i] <- CI[1]
+  sim_CI$CI_u[i] <- CI[2]
+}
+```
+
+```{r Q2b, echo = FALSE}
+sim_CI$captures <- sim_CI$CI_l <= 50 &
+  sim_CI$CI_u >= 50
+```
+
+```{r Q2c}
+coverage <- sum(sim_CI$captures) / nrow(sim_CI)
+```
+
+The coverage was calculated as the proportion of confidence intervals that successfully capture the true population mean. The expected coverage is approximately 95% but, because I have only generated 100 CIs, the observed coverage may differ from 95%. This is expected due to random variation in the simulation. The results of my simulation indicated an estimated coverage of `r signif(100 * coverage, 3)`%.
+
+
+<!-- Question 3 – Visualising confidence intervals (30%)
+
+**a. (20%)** Use `ggplot2` to create a plot showing all 100 confidence intervals.
+
+Your plot should:
+- Display the confidence intervals as horizontal lines.
+- Display the sample means as points.
+- Use different colours for intervals that capture the true population mean and those that do not.
+- Include a vertical dashed line representing the true population mean (50).
+- Include an informative title and axis labels.
+
+**b. (10%)** Briefly interpret your plot. Explain why some confidence intervals may fail to capture the true population mean, even when using a 95% confidence level.
+
+--->
+
+# Question 3
+Finally, I built a visualisation of the 100 confidence intervals. In the plot below, each horizontal line represents one confidence interval, while the point represents the corresponding sample mean. The colour indicates whether the interval captures the true population mean.
+
+```{r Q3a, fig.width=7, fig.height=5, echo=FALSE}
+library(ggplot2)
+
+ggplot(sim_CI, aes(y = replicate, x = xbar,
+                   xmin = CI_l, xmax = CI_u,
+                   colour = captures)) +
+  geom_pointrange() +
+  geom_vline(xintercept = 50, linetype = "dashed", colour = "red") +
+  scale_colour_manual(values = c("FALSE" = "red", "TRUE" = "darkgreen"),
+                      labels = c("FALSE" = "Does not capture", "TRUE" = "Captures")) +
+  labs(title = "Coverage of 95% confidence intervals",
+       x = "Population mean estimate",
+       y = "Simulation number",
+       colour = "Interval result") +
+  theme_light()
+```
+
+The plot shows the confidence intervals obtained from the 100 independent samples. Most intervals should contain the true population mean of 50, represented by the vertical dashed line. However, a small number may fail to capture it.
+
+This does not necessarily indicate an error in the calculation. A 95% confidence level means that, over many repeated samples, approximately 95% of the intervals constructed using this method are expected to capture the true population mean. Consequently, we expect approximately five out of every 100 intervals not to capture the true value, although the actual number will vary due to random sampling.
+
+
+# AI Statement
+[ChatGPT](http://chatgpt.com) (free tier) was used to assist with the preparation of all items in this example task, including code and basic solutions. All the R code was revised and expanded by the unit director. All explanations were reviewed, expanded and, in most cases, fully rewritten by the unit director.

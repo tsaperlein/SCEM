@@ -1,0 +1,117 @@
+---
+title: "SCEM Coursework 2026"
+subtitle: "Example Task – Confidence Intervals"
+author: "YOUR NAME HERE (YOUR STUDENT ID HERE)"
+output:
+  pdf_document:
+    df_print: kable
+header-includes:
+- \usepackage{graphicx}
+- \usepackage{float}
+---
+
+<!-- INSTRUCTIONS
+
+This is a short example of how your solution to a CW task could look like.
+
+Unless otherwise stated, code chunks should use echo=FALSE.
+Keep the section headings unchanged.
+-->
+
+<!----------------------->
+
+<!-- INTRODUCTION
+This is an example of introduction. 
+-->
+
+# Introduction
+In this task, we will explore how confidence intervals can be used to estimate an unknown population mean and quantify the uncertainty associated with that estimate.
+
+We will use simulated data generated from a Normal distribution. Since we know the true population mean in this example, we can investigate how reliably confidence intervals capture the parameter of interest.
+
+```{r setup, echo=FALSE}
+## Replace these values with your own details.
+MY_STUDENT_ID <- 1234567
+MY_NAME <- "Anxious Banana"
+
+set.seed(MY_STUDENT_ID)
+knitr::opts_chunk$set(echo=FALSE, warning=FALSE, message=FALSE)
+```
+
+
+<!-- QUESTION 1 - Calculating a confidence interval (30%)
+Suppose we collect a random sample of 40 observations from a population that follows a Normal distribution with an unknown mean and unknown variance.
+
+We want to estimate the population mean using a 95% confidence interval.
+
+**a. (15%)** Write a function called `mean_CI()` that receives two arguments:
+
+- `x`: a numeric vector containing the sample observations.
+- `alpha`: the significance level.
+
+The function should calculate and return a two-sided confidence interval for the population mean, using the Student's t distribution.
+
+**b. (10%)** Generate a sample using `rnorm() with any value of mean and standard deviation that you like. Then apply your function to the sample `x` to calculate a 95% confidence interval. Store the result in a variable called `CI_mean`.
+
+**c. (5%)** Report the sample mean and the lower and upper confidence limits.
+-->
+
+# Question 1
+
+This question is related...
+
+
+<!-- Question 2 – Simulation and confidence interval coverage (40%)
+
+We now want to investigate how frequently 95% confidence intervals successfully capture the true population mean.
+
+The population mean is known to be 50, and the population standard deviation is 10.
+
+**a. (20%)** Generate 100 independent random samples, each containing 40 observations, from the same Normal distribution.
+
+For each sample, calculate:
+- The sample mean.
+- The lower confidence limit.
+- The upper confidence limit.
+
+Store your results in a dataframe called `sim_CI`, containing the following columns:
+
+- `replicate`: the simulation number.
+- `xbar`: the sample mean.
+- `CI_l`: the lower confidence limit.
+- `CI_u`: the upper confidence limit.
+
+**b. (10%)** Add a logical variable called `captures` to `sim_CI`. It should contain `TRUE` if the confidence interval captures the true population mean (50), and `FALSE` otherwise.
+
+**c. (10%)** Calculate the proportion of confidence intervals that successfully capture the true population mean. Store this result in a variable called `coverage`.
+
+Briefly comment on whether your observed coverage is close to the expected 95%.
+
+-->
+
+# Question 2
+
+Following from the previous question, ... 
+
+
+<!-- Question 3 – Visualising confidence intervals (30%)
+
+**a. (20%)** Use `ggplot2` to create a plot showing all 100 confidence intervals.
+
+Your plot should:
+- Display the confidence intervals as horizontal lines.
+- Display the sample means as points.
+- Use different colours for intervals that capture the true population mean and those that do not.
+- Include a vertical dashed line representing the true population mean (50).
+- Include an informative title and axis labels.
+
+**b. (10%)** Briefly interpret your plot. Explain why some confidence intervals may fail to capture the true population mean, even when using a 95% confidence level.
+
+--->
+
+# Question 3
+Finally, I built a visualisation...
+
+
+# AI Statement
+Add your statement here
