@@ -15,7 +15,7 @@ University of Bristol, 2026. This repository brings together the three coursewor
 ## Open and start Task 1 in RStudio
 
 1. Open RStudio. Use **File → Open File** to open `coursework/Task1.Rmd` from this repository.
-2. For interactive chunk execution, choose **Session → Set Working Directory → To Source File Location**. Check that `getwd()` ends in `scem-coursework-2026/coursework`. For knitting, use **Knit Directory → Document Directory** in the Knit settings if a different directory is selected.
+2. For interactive chunk execution, choose **Session → Set Working Directory → To Source File Location**. Check that `getwd()` ends in `SCEM/coursework`. For knitting, use **Knit Directory → Document Directory** in the Knit settings if a different directory is selected.
 3. Read the instructions in the Rmd comments. Fill in your name, email and student ID in the existing header and ID placeholders. Run the **ID**, **Setup** and **loaddata** chunks in order to get started.
 4. Keep the supplied datasets in `coursework/`. The Task 1 **loaddata** chunk reads `./Task1_data.rds`. To load either supplied file from the R console while in this directory, use `readRDS("Task1_data.rds")` or `readRDS("maindata.rds")`.
 
