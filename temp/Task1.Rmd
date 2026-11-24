@@ -1,0 +1,311 @@
+---
+title: "SCEM Coursework 2026"
+subtitle: "Task I"
+author: YOUR NAME HERE (YOUR STUDENT ID HERE)
+email: your_email_here@bristol.ac.uk
+# ------------------------------------------------
+# No need to change anything after this point.
+abstract: "By submitting this document, the author acknowledges that the work contained therein is their own, created according to the instructions from the coursework brief. The author also declares that any use of AI tools was done in accordance with this coursework's AI usage policy, as stated in the SCEM 2026 Coursework General Instructions."
+editor_options: 
+  markdown: 
+    wrap: 72
+header-includes:
+- \usepackage{graphicx}
+- \usepackage{etoolbox}
+- \usepackage{float}
+- \setlength{\textfloatsep}{2pt}
+- \setlength{\intextsep}{2pt}
+output:
+  pdf_document:
+    df_print: kable
+---
+
+<!--
+INSTRUCTIONS FOR THE DIFFERENT ITEMS IN THIS TASK WILL BE PROVIDED IN "INVISIBLE" BLOCKS SUCH AS THIS ONE, WHICH WILL NOT APPEAR ON THE FINAL PDF.
+-->
+
+<!-- DOCUMENT STRUCTURE 
+The structure of this document is set out below. 
+
+- Anything within "comment" blocks such as this one represents instructions and will not appear in the final PDF. 
+
+- Unless explicitly stated, code chunks should be used with option echo=FALSE so that they also do not appear in the final pdf. This is already set up by default for this document, so you don't need to add it explicitly to every chunk. If you want a specific code chunk to show in the pdf, set echo=TRUE for that 
+block individually. 
+
+- You may want to use options message=FALSE and warning=FALSE for your code chunks to prevent undesired messages/warnings from appearing in the PDF.
+
+- You are free to use as many code chunks as you want for your solution, as long as you keep your code well-organised. Some of the activities will require you to store your results in variables with predefined names, so that they can be auto-checked later. 
+
+- Predefined code chunks marked as "DO NOT CHANGE" should be kept unmodified.
+
+- Section headers should stay in your final submission as provided. If a question requires you to provide a comment, it should appear as regular text in the section related to that question. For example:
+
+-----
+# A section header
+
+Some text explaining your solution...
+
+```{r myChunk, echo=FALSE}
+
+# some_code_here
+
+```
+
+some more text if needed.
+-----
+
+The first item of this Task is completed for you as an example.
+
+-->
+
+<!-- TASK CONTEXT
+In this task, you will start exploring the problem of performance assessment of predictive approaches for classification tasks. This will involve:
+
+-	Implementing a simple classification method to solve an applied problem. 
+- Calculating the required size of the test set to obtain an estimate of the performance of this method with a predefined maximum confidence interval half-width.
+- Isolating a test set with the required size from the data provided.
+- Fitting the classifier on the remaining training data.
+- Generating predictions for the isolated test data.
+- Estimating the classifier performance and calculating a confidence interval for the performance parameter.
+- Performing a simple test of hypotheses to verify if the classifier's performance is better than a minimum quality threshold. 
+- Deriving conclusions and recommendations based on your results.
+-->
+
+<!-- Preliminary setup -->
+```{r ID, echo=FALSE}
+## IMPORTANT: 
+## Replace the placeholder values below by your own student ID number and your name.
+
+MY_STUDENT_ID <- 1234567            ## Replace by your own student number
+MY_NAME <- "ENTER YOUR NAME HERE"   ## Replace by your own name
+```
+
+```{r Setup, echo=FALSE, message=FALSE, warning=FALSE}
+## DO NOT CHANGE ANYTHING IN THIS CODE BLOCK
+knitr::opts_chunk$set(echo = FALSE, collapse=TRUE)
+ignore <- runif(1) # To initialise the PRNG
+some_code <- ""    # Just ignore this line
+
+if(!(is.numeric(MY_STUDENT_ID) & length(MY_STUDENT_ID == 1))){
+  stop("VARIABLE MY_STUDENT_ID MUST BE YOUR VALID **NUMERIC** ID.")
+} 
+if(!(is.character(MY_NAME) & length(MY_NAME == 1))){
+  stop("VARIABLE MY_STUDENT_ID MUST BE YOUR VALID **NUMERIC** ID.")
+} 
+
+# Set up the random number generator for your submission
+set.seed(MY_STUDENT_ID)
+```
+
+<!----------------------->
+
+<!-- INTRODUCTION
+The section below is an example of how you could document your solution to 
+specific items. Please keep it *unchanged* as part of your submission. 
+Note the examples of: 
+- how to add references using ^[reference]
+- how to add direct URLs using <url>
+- how to include inline runnable code with `r some_code`.
+
+Before you start working on your submission, knit this file to PDF and compare 
+what is included below with what is shown on the rendered document.
+-->
+
+# Introduction
+
+In this Task, we'll explore a classification problem emerging from the biotech industry: the prediction of a certain property from the proteins of specific infectious agents. The details of the task are not relevant to this report, but the interested reader can check the literature^[Ashford et al. (2021), Organism-specific training improves performance of linear B-cell epitope prediction. <https://doi.org/10.1093/bioinformatics/btab536>] for more details.
+
+```{r loaddata}
+# DO NOT CHANGE THIS CODE BLOCK
+X <- readRDS("./Task1_data.rds")
+```
+
+```{r explore_X, echo = FALSE, include=FALSE}
+# This is an example of what you could do to run exploratory 
+# analysis without either the code (echo=FALSE) or the results (include=FALSE)
+# appearing in the final PDF. If you click the little "run current chunk" 
+# button on the top right corner of this code chunk, it will be run and 
+# echoed on the *console* so that you can check it.
+
+dim(X) # dimension of the dataset
+names(X) # column (variable) names
+table(X$Class) # Counts of the different values of "class".
+sum(grepl("feat", names(X))) # number of feature columns
+any(is.na(X)) # are there any missing values in the data?
+```
+
+A set of pre-processed data related to this problem has been provided and loaded. It consists of `r nrow(X)` rows and `r ncol(X)` columns. The dataset contains one ID attribute (*Info_epitope_id*), one class attribute (*Class*) and `r sum(grepl("feat", names(X)))` predictive features represented by columns starting with `feat_`.
+
+<!----------------------------------------------------------------------------->
+
+
+<!-- QUESTION 1
+Assume that you want to build a classifier to predict the Class attribute using the feature columns in the dataset `X` loaded above. You know that you will need to split your available data into a training set (to fit your classifier) and  a test set (to estimate the classifier's performance).
+
+You want to assess the classifier's performance using a metric known as the "balanced accuracy", which is the simple mean of specificity and sensitivity  (see, e.g., <https://rafalab.dfci.harvard.edu/dsbook/>, chapter 27.4). This metric is defined between 0 and 1 and, for the purposes of this coursework, we can interpret it as a proportion.
+
+[[ NOTE: the true nature of the balanced accuracy is actually the mean of two proportions, and interpreting it directly as a proportion can lead to slightly incorrect estimates. However, for the purposes of this coursework, we'll assume that this is a good enough approximation. ]]
+
+Assume that you want to be able to estimate the balanced accuracy of your classifier with an error of at most 0.03 (defined as the half-width of a 95% confidence interval). For this task, you are required to use the large-sample approximate interval as defined in Montgomery & Runger, Applied Statistics and Probability for Engineers, 5th Edition <https://bris.on.worldcat.org/oclc/798669665>, chapter 8.4).
+
+>> TO DO: 
+a. (10%) Given the parameters above and based on the references provided, estimate the smallest necessary size of your test set (i.e., the required sample size) to guarantee that the 95% CI half-width will be at most 0.03. 
+- Store the required sample size as a variable called `N_test`.
+
+b. (5%) Isolate a test set of the appropriate size.
+- Store the test set as variable `X_test`
+- Store the remaining observations as variable `X_train`.
+-->
+
+
+## Question 1
+
+To start this work, we need to...
+
+```{r block_name, echo = FALSE}
+# Feel free to adapt this code block or to add others as needed.
+
+```
+
+<!----------------------------------------------------------------------------->
+
+<!-- QUESTION 2
+You are now required to fit a simple baseline classification model using your training data. To keep it simple in this first task, you'll fit a logistic regression model and fine-tune the classification threshold.
+
+>> TO DO: 
+a. (5%) Perform a further random split of your training data into two subsets:
+- One subset for fitting the model, containing approximately 80% of your training data. Store this as variable `X_fit.`
+- One subset containing the remaining 20% of your training data, which you'll use for fine-tuning the classification threshold. Store this as variable `X_tune.`
+
+b. (10%) Fit a logistic regression model using `glm()` to predict the Class value from the predictive features.
+  - Store your model as variable `model_tuning`
+
+c. (10%) Implement a function named `calc_bacc` to compute balanced accuracies. This function must receive three arguments:
+- 'probs', a vector of predicted probabilities
+- 'thres', a numeric threshold between 0 and 1 to be applied to turn 'probs' into a vector of class predictions.
+- 'truth', a vector of the same length as 'probs', containing the true class labels.
+
+Given these three arguments, the function must return the estimated balanced accuracy (see <https://rafalab.dfci.harvard.edu/dsbook/>, chapter 27.4, for the definition of balanced accuracy)
+
+d. (15%) Using your fuction `calc_bacc()` and your data in `X_tune`, iterate over possible threshold values between 0 and 1 to find the optimal threshold (to 2 decimal places) which results in the highest balanced accuracy on the tuning data.
+  - Plot a curve of threshold x balanced accuracy
+- Store the optimal threshold value as variable `thres_opt`
+-->
+
+## Question 2
+
+
+
+<!----------------------------------------------------------------------------->
+
+<!-- QUESTION 3
+In this question you will estimate the performance of your classifier using the independent test set, and check if it is significantly better than the minimum performance required for it to be considered a reasonable candidate for deployment.
+
+>> TO DO: 
+a. (5%) Now that you have already estimated your optimal threshold, re-fit your logistic regression classifier with the full `X_train` data. Store it as variable `model_testing`.
+
+b. (5%) Use your model from item (a) to generate predictions for your test data, and use those predictions and your optimal threshold to estimate the final balanced accuracy of your model.
+  - Store the predictions in a numeric vector called `test_probs`
+  - Store the final estimate of balanced accuracy in a variable called `test_bacc`
+
+c. (15%) Calculate the 95% confidence interval on the balanced accuracy, using the formula for the large sample approximate confidence interval on a binomial proportion (chapter 8.4 of Montgomery and Runger's book, 5th ed. - follow the link provided Question 1). 
+  - Generate a list object called `bal_acc_final`, with three named elements:
+  - 'Estimate', containing the value of the estimated balanced accuracy on the test set
+  - 'CI.lower', containing the calculated lower bound of the 95% confidence interval
+  - 'CI.upper', containing the calculated upper bound of the 95% confidence interval
+
+d. (20%) Assume that, for a model to be considered useful, it needs to have a balanced accuracy significantly better than 0.7. 
+  - State the hypotheses (null and alternative) that should be used in this test
+  - Select the appropriate statistical test and provide a brief justification for your choice
+  - Perform the statistical test and report its result.
+  - Based on the results of your test and on the performance estimate / confidence interval, describe your conclusions and present a recommendation in relation to whether the classification model developed in this task represents a reasonable option for the problem of interest.
+
+If needed for your test, you can approximate the "number of successes" by (`N_test` * `test_bacc`)
+-->
+
+## Question 3
+
+
+*****
+
+<!-- 
+Add your AI-usage statement below, as needed. Some possible examples:
+
+"Generative AI tools were not used to support any part of this task."
+"ChatGPT (free tier) was used to translate technical terms and refine the wording of conclusions in Question XYZ."
+"Coding of solutions for items XYZ, YZX and ZXY was done with Github Copilot, which was used for code autocompletion."
+
+Please use one of these templates, or write your own AI use statement below. For what is considered a legitimate use of AI in this assessment, please refer to the Coursework General Instructions. 
+--> 
+
+### AI Statement
+
+Enter your statement here.
+
+<!-------------------------------- END OF TASK -------------------------------->
+
+*****
+
+<!---
+The final code chunk below will check that all required variables have been 
+defined and generate a file that you need to submit together with this Rmd and 
+your knitted PDF.
+-->
+
+\scriptsize
+```{r CheckAndSave, echo=FALSE}
+# DO NOT CHANGE ANYTHING IN THIS CODE BLOCK
+required_vars <- vector("list")
+required_vars[[1]]  <- list(Var = "N_test", type = "numeric", checkfunction = "function(.x) is.numeric(.x) & length(.x) == 1")
+required_vars[[2]]  <- list(Var = "X_test", type = "data.frame", checkfunction = "is.data.frame")
+required_vars[[3]]  <- list(Var = "X_train", type = "data.frame", checkfunction = "is.data.frame")
+required_vars[[4]]  <- list(Var = "X_fit", type = "data.frame", checkfunction = "is.data.frame")
+required_vars[[5]]  <- list(Var = "X_tune", type = "data.frame", checkfunction = "is.data.frame")
+required_vars[[6]]  <- list(Var = "model_tuning", type = "glm", checkfunction = "function(.x) any(class(.x) == 'glm') & .x$family$family == 'binomial' & .x$family$link == 'logit'")
+required_vars[[7]]  <- list(Var = "calc_bacc", type = "function", checkfunction = "is.function")
+required_vars[[8]]  <- list(Var = "thres_opt", type = "numeric", checkfunction = "function(.x) is.numeric(.x) & length(.x) == 1")
+required_vars[[9]]  <- list(Var = "model_testing", type = "glm", checkfunction = "function(.x) any(class(.x) == 'glm') & .x$family$family == 'binomial' & .x$family$link == 'logit'")
+required_vars[[10]] <- list(Var = "bal_acc_final", type = "list", checkfunction = "function(.x) is.list(.x) & length(.x) == 3")
+required_vars[[11]] <- list(Var = "test_probs", type = "numeric", checkfunction = "is.numeric")
+required_vars[[12]] <- list(Var = "test_bacc", type = "numeric", checkfunction = "function(.x) is.numeric(.x) & length(.x) == 1")
+required_vars[[13]] <- list(Var = "MY_STUDENT_ID", type = "numeric", checkfunction = "function(.x) is.numeric(.x) & length(.x) == 1")
+required_vars[[14]] <- list(Var = "MY_NAME", type = "chracter", checkfunction = "function(.x) is.character(.x) & length(.x) == 1")
+
+for (i in seq_along(required_vars)){
+  if(exists(required_vars[[i]]$Var)){
+    required_vars[[i]]$value <- get(required_vars[[i]]$Var)
+    eval(parse(text = paste0(".checkfun <- ", required_vars[[i]]$checkfunction)))
+    required_vars[[i]]$isConsistent <- .checkfun(required_vars[[i]]$value)
+  } else {
+    required_vars[[i]]$value <- NA
+    required_vars[[i]]$isConsistent <- NA
+  }
+}
+
+consistent <- sapply(required_vars, \(x) x$isConsistent)
+varnames   <- sapply(required_vars, \(x) x$Var)
+vartypes   <- sapply(required_vars, \(x) x$type)
+names(required_vars) <- varnames
+
+missing  <- varnames[is.na(consistent)]
+mismatch <- varnames[!consistent & !is.na(consistent)]
+
+if(length(missing) > 0){
+  cat("==============================================")
+  warning("The following required variables are missing:")
+  for(i in seq_along(missing)){
+    message("---> ", missing[i], " (", required_vars[[missing[i]]]$type, ")")
+  }
+}
+
+if(length(mismatch) > 0){
+  cat("==============================================")
+  warning("The following required variables are present but either the class or the dimension are wrong")
+  for(i in seq_along(mismatch)){
+    message("---> ", mismatch[i], " (Expected: ", required_vars[[missing[i]]]$type, " | Current : ", class(required_vars[[missing[i]]]$value), ")")
+  }
+}
+
+# Save file for submission
+saveRDS(object = list(session_info  = sessionInfo(), required_vars = required_vars), file = "Task1_sessionInfo.rds")
+```

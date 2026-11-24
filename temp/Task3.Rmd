@@ -1,0 +1,369 @@
+---
+title: "SCEM Coursework 2026"
+subtitle: "Task III"
+author: YOUR NAME HERE (YOUR STUDENT ID HERE)
+email: your_email_here@bristol.ac.uk
+# ------------------------------------------------
+# No need to change anything after this point.
+abstract: "By submitting this document, the author acknowledges that the work contained therein is their own, created according to the instructions from the coursework brief. The author also declares that any use of AI tools was done in accordance with this coursework's AI usage policy, as stated in the SCEM 2026 Coursework General Instructions."
+editor_options: 
+  markdown: 
+    wrap: 72
+header-includes:
+- \usepackage{graphicx}
+- \usepackage{etoolbox}
+- \usepackage{float}
+- \setlength{\textfloatsep}{2pt}
+- \setlength{\intextsep}{2pt}
+output:
+  pdf_document:
+    df_print: kable
+---
+
+<!--
+INSTRUCTIONS FOR THE DIFFERENT ITEMS IN THIS TASK WILL BE PROVIDED IN "INVISIBLE" BLOCKS SUCH AS THIS ONE, WHICH WILL NOT APPEAR ON THE FINAL PDF.
+-->
+
+<!-- DOCUMENT STRUCTURE 
+The structure of this document is set out below. 
+
+- Anything within "comment" blocks such as this one represents instructions and will not appear in the final PDF. 
+
+- Unless explicitly stated, code chunks should be used with option echo=FALSE so that they also do not appear in the final pdf. This is already set up by default for this document, so you don't need to add it explicitly to every chunk. If you want a specific code chunk to show in the pdf, set echo=TRUE for that 
+block individually. 
+
+- You may want to use options message=FALSE and warning=FALSE for your code chunks to prevent undesired messages/warnings from appearing in the PDF.
+
+- You are free to use as many code chunks as you want for your solution, as long as you keep your code well-organised. Some of the activities will require you to store your results in variables with predefined names, so that they can be auto-checked later. 
+
+- Predefined code chunks marked as "DO NOT CHANGE" should be kept unmodified.
+
+- Section headers should stay in your final submission as provided. If a question requires you to provide a comment, it should appear as regular text in the section related to that question. For example:
+
+-----
+# A section header
+
+Some text explaining your solution...
+
+```{r myChunk, echo=FALSE}
+
+# some_code_here
+
+```
+
+some more text if needed.
+-----
+
+Recall that you can:
+  - add references if needed using ^[reference]
+  - add direct URLs using <URL>, or hyperlinks using the notation [text](URL)
+  - include inline runnable code, e.g., `r 2+2`
+
+R markdown formatting tips are also available at the end of the "SCEM Coursework 
+General Instructions" document. Check that if needed.
+
+------------------------------------------------------------------------------->
+
+<!-- TASK CONTEXT
+
+This is the third task related to the development and statistical comparison of approaches for an applied classification problem in the context of epitope prediction. In the two first tasks, you developed a baseline model and tried to add a very simple training data rebalancing strategy to check if it provided some performance improvement for a single problem case / dataset. 
+
+In Task III, we'll expand this exploration by investigating the performance of multiple classification approaches across multiple datasets belonging to the same *problem class*. This is a common activity in the development of predictive pipelines, and by completing it you will demonstrate that you are prepared to design and analyse statistically sound comparative experiments in an applied scenario.
+
+To complete this task, you will need to use package "SCEMChecker" (version 0.0.0.9022 or later). This package provides the function `get_cw_datasets()`, which will be used to generate the datasets you'll need for your experiment.
+
+One easy way (but not the only one) to install the SCEMChecker page is to first install the package "pak" (if not installed already) and then using it to install SCEMChecker:
+
+> install.packages("pak")
+> pak::pak("fcampelo/SCEMChecker")
+
+NOTE: you only need to do this once. Don't add any package installation in this document! Instead, just install these packages using the RStudio console, and then simply load the libraries in this Rmd document using `library()` as usual.
+NOTE: To check that you have the correct package version, simply run:
+
+> library(SCEMChecker)
+> sessionInfo()$otherPkgs$SCEMChecker$Version
+
+It should show you "0.0.0.9022" or a later version. 
+
+In this task you are also likely to need to install other packages, so that you can fit Random Forest classifiers (<https://doi.org/10.1023%2FA%3A1010933404324>) and use the rebalancing strategy called "ROSE" (<https://doi.org/10.1007/s10618-012-0295-5>). All these techniques have easily accessible implementations in R. 
+>> **It is up to you to find a suitable package, install it, and check how to use the relevant techniques implemented therein.**
+
+------------------------------------------------------------------------------->
+
+<!-- Preliminary setup -->
+```{r ID, echo=FALSE}
+## IMPORTANT: 
+## Replace the placeholder values below by your own student ID number and your name.
+
+MY_STUDENT_ID <- 1234567            ## Replace by your own student number
+MY_NAME <- "ENTER YOUR NAME HERE"   ## Replace by your own name
+```
+
+```{r Setup, echo=FALSE, message=FALSE, warning=FALSE}
+## DO NOT CHANGE ANYTHING IN THIS CODE BLOCK
+knitr::opts_chunk$set(echo = FALSE, collapse=TRUE)
+ignore <- runif(1) # To initialise the PRNG
+
+if(!(is.numeric(MY_STUDENT_ID) & length(MY_STUDENT_ID == 1))){
+  stop("VARIABLE MY_STUDENT_ID MUST BE YOUR VALID **NUMERIC** ID.")
+} 
+if(!(is.character(MY_NAME) & length(MY_NAME == 1))){
+  stop("VARIABLE MY_STUDENT_ID MUST BE YOUR VALID **NUMERIC** ID.")
+} 
+
+# Set up the random number generator for your submission
+set.seed(MY_STUDENT_ID)
+```
+
+<!----------------------------------------------------------------------------->
+
+<!-- EXECUTIVE SUMMARY
+>> TO DO:
+a. (15%) Write a short *executive summary* describing the main objectives, activities, and conclusions of your Task III report.  
+
+NOTE: Although this is the part that will appear first in your PDF, it should be the last thing you will do, since you'll need to know your results before you can summarise them.
+
+NOTE: Aim for a summary that fits comfortably in the first page of the resulting PDF. As a reference, this would be a summary of up to at most around 400 words, or around 3000 characters including spaces and punctuation (but it could be considerably shorter than this).
+  - A *suggested* (not mandatory) organisation of your summary could be in 4 concise paragraphs:
+  - A short statement of the problem
+  - A short description of the experimental objectives and the experimental design
+  - A short description of the results
+  - A short paragraph summarising your recommendations based on the results.
+-->
+
+# Executive summary
+In this report, we...
+
+<!----------------------------------------------------------------------------->
+
+<!-- INTRODUCTION
+In this task, your objective is to compare the performance of some classification strategies for datasets emerging from the same "problem family" as the epitope prediction task that you worked with in Tasks I and II. The main objective is to obtain a recommendation of which method should be chosen to tackle future problems emerging from this same "problem family".
+
+Suppose that you have reviewed the relevant technical literature, and that your research suggests that the Random Forest classifier (<https://doi.org/10.1023%2FA%3A1010933404324>) is actually a potentially better approach to solve problems of the epitope prediction family than the Logistic Regression methods you explored in Tasks I-II. Also, suppose that the literature is uncertain on whether using data rebalancing strategies positive or not - some studies suggest it can help, while others suggest otherwise. Among the most promising studies you find, the following strategies appear to be good candidates:
+
+  1. Random Forest (without rebalancing)
+  2. Random Undersampling + Random Forest
+  3. ROSE + Random Forest
+  4. Ranfom Forest with cost-sensitive learning
+
+NOTE: ROSE (<https://doi.org/10.1007/s10618-012-0295-5>) is a well-known synthetic data generation strategy that are commonly used in the context of classification with imbalanced datasets. Think of them as something you can use in the same way as you used Random Undersampling in previous tasks. The paper linked can provide more details, if you're interested.
+NOTE: Cost-sensitive learning (<https://doi.org/10.1007/978-3-319-98074-4_4>) is a strategy that keeps the imbalanced data unchanged, but modifies the importance of each example during model training. Several Random Forest implementations have options that allow this - check parameter names such as "weights", "class weights", "case weights" etc. in the documentation of your chosen function. The default approach is to set the weights of each class inversely proportional to how common that class is (i.e., minority class observations get higher weights).
+
+>> TO DO:
+a. (5%) Investigate which packages you would like to use to implement the relevant techniques so that you can test the four strategies listed above. Write a short Introduction (1 or 2 short paragraphs), (1) stating the problem of interest, (2) naming the classification strategies to be tested, and (3) indicating which packages were chosen to provide the relevant techniques you'll need for your experiment.
+
+-->
+
+# Introduction
+In this task, we are investigating...
+
+<!----------------------------------------------------------------------------->
+
+<!-- EXPERIMENTAL DESIGN
+Your main objective in this task is:
+
+>> Compare the performance of the four strategies listed in the Introduction against each other, across several datasets related to the epitope prediction problem. 
+
+This sort of experiment requires consideration of two different "sample sizes":
+
+- The required size of the test sets so that the performance estimate of each method on each problem is obtained with a controlled level of uncertainty.
+  >> Since you already calculated a reasonable test set size in your Task I, you can just reuse the same value you derived in that task.
+
+- The required number of datasets, so that your comparisons can have the desired *statistical power* to detect relevant differences between different approaches at a certain *significance level*. This can be considered as the experiment's main sample size, `N`.
+
+In this task, we will again use the balanced accuracy as the main performance metric.
+
+Assume that, for the statistical test on the differences of mean performance, you want the following statistical properties:
+  - significance level: `alpha = 0.05`
+  - normalised minimally relevant effect size (MRES) between any pair of methods: `d* = 0.5` (note: this MRES is expressed in terms of the Cohen d coefficient, d = delta/sd)
+  - minimum statistical power for effects of size >=d*: `(1-beta) = 0.8`
+
+>> TO DO:
+a. (15%) Based on the descriptions provided above (both in this section and in the Introduction), write a short description of your experimental design. This should include:
+  1) The general description of your experimental setup: the experimental factor(s) and their levels, blocking factor(s) (if any).
+  2) The type of test to be used initially to detect the existence of some difference.
+  3) The adequate post-hoc test that may be used to indicate which of the methods are significantly different from which others, if any.
+  4) The required statistical parameters of the experiment (which are stated above), and the relevant sample sizes that will need to be estimated. 
+
+b. (2%) Reload the required test set size that you calculated in Task I from your file 'Task1_sessionInfo.rds', or simply check it and enter it manually. 
+  - Store this value as variable `N_test`.
+
+c. (10%) Since the MRES for this experiment defined in terms of the difference of means between pairs of methods, it makes sense to use the sample size formula that refer to *paired comparisons of two means* with a 2-sided alternative.
+  - calculate the main sample size (number of datasets) so that your tests will have the required statistical properties listed above, using the formula for the paired comparison of two means (either implement it yourself or use an existing R implementation).
+  - Store the result of your calculation as variable `N`
+
+NOTE: this approach (using the paired tests as a basis to calculate sample sizes for comparisons of multiple means) usually overestimates the required number of problems, but it is considerably more intuitive than trying to calculate the required sample sizes based on ANOVA power formulas. Also, we would normally need to correct the significance level in this calculation (to account for the fact that we'll be testing multiple hypotheses) but, for the purposes of this coursework, simply assume that no correction is needed.
+
+d. (4%) Complement your description of the experimental design, which you wrote in item (a), with a couple of sentences indicating the calculated sample sizes for your experiment. 
+
+e. (4%) Load the data provided in file `maindata.rds` as variable `maindata`. Load the package `SCEMChecker` and read the documentation of function `get_cw_datasets()`. Use this function with parameters `seed = MY_STUDENT_ID`, `N = N` (as calculated in item c) and `maindata = maindata` to generate the required number of datasets. Do not change any other parameter of `get_cw_datasets()`. 
+Note that `get_cw_datasets()` returns a named list object, with each component being a dataset.
+  - Store the list object containing your datasets as a variable called `datasets`.
+
+-->
+
+# Experimental design
+
+As stated earlier, the objective of this experiment...
+
+```{r some_more_code, echo=FALSE}
+# You can add some code here
+```
+
+After the calculation of...
+
+```{r even_more_code, echo = FALSE}
+# And here too, and in as many code chunks as needed.
+
+```
+
+Finally, ...
+
+<!----------------------------------------------------------------------------->
+
+<!-- RUNNING THE EXPERIMENT
+Now that you have designed your experiment, it is time to prepare the code to run it. 
+By completing Tasks I and II, you acquired experience in splitting the data into training and testing, fitting a model on the former and assessing its balanced accuracy on the latter. You now need to iterate over all the datasets generated in the previous item, and across the different methods strategies being tested, and do the same.
+
+Please note that you are not required to do any parameter tuning for this task -- you can simply use the default parameters provided by whichever package you're using -- so you can do a simple train-test split.
+
+>> TO DO:
+a. (15%) Implement and run your experiment, and store the results in a data frame called `results`, containing the following columns:
+  - 'Dataset' (with the dataset name)
+  - 'Method'  (with the method name)
+  - 'Bal.acc' (with the performance value for each Dataset-Method pair)
+  
+TIP: If you implement a function that receives one dataset, does all the splitting, fitting and assessing and returns a data frame it can save you *a lot* of typing. You can then simply use a basic `for` loop or the purrr::map family of functions to iterate over all datasets.
+
+TIP: You may be able to use your calc_bacc() function (from Task I), but it may need some adaptations if the output of your random forest models are class predictions instead of probabilities.
+
+TIP: Note that for each dataset you'll need to do a train-test split, and then instantiate 2 types of rebalanced training data: undersampled and ROSE, so that you can train all the required Random Forest models.
+
+NOTE: your `results` dataframe will have `4 * N` rows (since you have 4 methods, each running on N datasets) and 3 columns.
+
+-->
+
+```{r somecode, echo = FALSE}
+# You can add some code here (and/or in other code chunks).
+# Check the R Markdown tips available at the end of the "Coursework General
+# Instructions" if you want to implement caching of long-running code chunks. 
+# Caching can save a lot of time, but needs to be implemented carefully.
+
+```
+
+
+<!----------------------------------------------------------------------------->
+
+<!-- EXPERIMENTAL RESULTS
+Now that you have your data, it is time to test your hypotheses of interest and check 
+which (if any) of the methods present significantly better.
+
+a. (20%) Following the experimental design that you described earlier: 
+  - Estimate the individual confidence intervals on the mean performance of each method across the datasets, and generate a plot displaying (at least) the estimates and associated confidence intervals for the four models. If you feel it may be relevant, feel free to enrich this plot with other elements that could improve your data visualisation (e.g., jittered data points, boxplots or other graphical elements).
+  - perform the relevant test to detect the existence of differences in the means of the methods across datasets.
+  - if significant, perform the pairwise tests to detect which methods are better from which others.
+  - Write a short summary of the results of each step of your experimentation. Feel free to include tables or additional figures if they help you describe your results.
+
+-->
+
+# Experimental results
+
+After running the experiment, we have...
+
+```{r, echo = FALSE}
+# Etc etc, more and more code!
+
+```
+
+The results indicate...
+
+<!----------------------------------------------------------------------------->
+
+<!-- CONCLUSIONS AND RECOMMENDATIONS
+
+a. (10%) Summarise the conclusions that you can derive from your experiment, and whether one (or some) of the methods tested should be recommended as the preferred strategy for the solution of the family of problems of interest in this report. 
+
+-->
+
+# Conclusions
+
+Based on the results obtained...
+
+
+*****
+
+<!-- 
+Add your AI-usage statement below, as needed. Some possible examples:
+
+"Generative AI tools were not used to support any part of this task."
+"ChatGPT (free tier) was used to translate technical terms and refine the wording of conclusions in Question XYZ."
+"Coding of solutions for items XYZ, YZX and ZXY was done with Github Copilot, which was used for code autocompletion."
+
+Please use one of these templates, or write your own AI use statement below. For what is considered a legitimate use of AI in this assessment, please refer to the Coursework General Instructions. 
+--> 
+
+### AI Statement
+
+Enter your statement here.
+
+<!-------------------------------- END OF TASK -------------------------------->
+
+*****
+
+<!---
+The final code chunk below will check that all required variables have been 
+defined and generate a file that you need to submit together with this Rmd and 
+your knitted PDF.
+-->
+
+```{r CheckAndSave, echo=FALSE}
+# DO NOT CHANGE ANYTHING IN THIS CODE BLOCK
+required_vars <- vector("list")
+required_vars[[1]] <- list(Var = "MY_STUDENT_ID", type = "numeric", checkfunction = "function(.x) is.numeric(.x) & length(.x) == 1")
+required_vars[[2]] <- list(Var = "MY_NAME", type = "chracter", checkfunction = "function(.x) is.character(.x) & length(.x) == 1")
+required_vars[[3]] <- list(Var = "N_test", type = "numeric", checkfunction = "function(.x) is.numeric(.x) & length(.x) == 1")
+required_vars[[4]] <- list(Var = "N", type = "numeric", checkfunction = "function(.x) is.numeric(.x) & length(.x) == 1")
+required_vars[[5]] <- list(Var = "maindata", type = "data.frame", checkfunction = "is.data.frame")
+required_vars[[6]] <- list(Var = "datasets", type = "list", checkfunction = "is.list")
+required_vars[[7]] <- list(Var = "results", type = "data.frame", checkfunction = "is.data.frame")
+
+
+for (i in seq_along(required_vars)){
+  if(exists(required_vars[[i]]$Var)){
+    required_vars[[i]]$value <- get(required_vars[[i]]$Var)
+    eval(parse(text = paste0(".checkfun <- ", required_vars[[i]]$checkfunction)))
+    required_vars[[i]]$isConsistent <- .checkfun(required_vars[[i]]$value)
+  } else {
+    required_vars[[i]]$value <- NA
+    required_vars[[i]]$isConsistent <- NA
+  }
+}
+
+consistent <- sapply(required_vars, \(x) x$isConsistent)
+varnames   <- sapply(required_vars, \(x) x$Var)
+vartypes   <- sapply(required_vars, \(x) x$type)
+names(required_vars) <- varnames
+
+missing  <- varnames[is.na(consistent)]
+mismatch <- varnames[!consistent & !is.na(consistent)]
+
+if(length(missing) > 0){
+  cat("==============================================")
+  warning("The following required variables are missing:")
+  for(i in seq_along(missing)){
+    message("---> ", missing[i], " (", required_vars[[missing[i]]]$type, ")")
+  }
+}
+
+if(length(mismatch) > 0){
+  cat("==============================================")
+  warning("The following required variables are present but either the class or the dimension are wrong")
+  for(i in seq_along(mismatch)){
+    message("---> ", mismatch[i], " (Expected: ", required_vars[[missing[i]]]$type, " | Current : ", class(required_vars[[missing[i]]]$value), ")")
+  }
+}
+
+# Save file for submission
+saveRDS(object = list(session_info  = sessionInfo(), required_vars = required_vars), 
+        file = "Task3_sessionInfo.rds")
+```
