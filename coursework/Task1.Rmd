@@ -354,8 +354,63 @@ If needed for your test, you can approximate the "number of successes" by (`N_te
 
 ## Question 3
 
+### (a) Re-fitting the logistic regression model
 
-*****
+```{r question3a, echo=FALSE}
+model_testing <- glm(Class ~ ., data = X_train[, -1], family = binomial)
+```
+
+The model is refitted on the full training set, excluding the identifier.
+
+### (b) Estimating balanced accuracy
+
+```{r question3b, echo=FALSE}
+test_probs <- predict(model_testing, newdata = X_test, type = "response")
+
+test_bacc <- calc_bacc(test_probs, thres_opt, X_test$Class)
+```
+
+Using the selected threshold, independent test-set balanced accuracy is `r round(test_bacc, 4)`.
+
+### (c) Confidence interval for balanced accuracy
+
+```{r question3c, echo=FALSE}
+alpha <- 0.05
+z <- qnorm(1 - alpha / 2)
+p <- test_bacc
+
+SE <- sqrt(p * (1 - p) / N_test)
+
+bal_acc_final <- list(
+  Estimate = test_bacc,
+  CI.lower = p - z * SE,
+  CI.upper = p + z * SE
+)
+```
+
+As requested, treat balanced accuracy as a proportion ([Montgomery and Runger, 2011, Section 8-4](https://www.oreilly.com/library/view/applied-statistics-and/9780470053041/Chapter08.html)).
+$$
+\hat{p}\pm z_{1-\alpha/2}\sqrt{\frac{\hat{p}(1-\hat{p})}{N_{\text{test}}}}
+$$
+$\hat{p}$ is test-set balanced accuracy; $N_{\text{test}}$ is test-set size. The 95% CI is [`r round(bal_acc_final$CI.lower, 4)`, `r round(bal_acc_final$CI.upper, 4)`].
+
+### (d) Hypothesis testing
+
+```{r question3d, echo=FALSE}
+p0 <- 0.7
+alpha <- 0.05
+
+SE0 <- sqrt(p0 * (1 - p0) / N_test)
+z_stat <- (test_bacc - p0) / SE0
+
+p_value <- pnorm(z_stat, lower.tail = FALSE)
+```
+
+The proportion approximation in 3(c), large test set and directional alternative justify a one-sided proportion $z$-test, where $p$ is underlying balanced accuracy and $p_0=0.70$ is the benchmark.
+$$
+H_0: p \leq 0.70,\qquad H_1: p > 0.70,\qquad z_0 = \frac{\hat{p}-p_0}{\sqrt{p_0(1-p_0)/N_{\text{test}}}}.
+$$
+With $z_0=`r round(z_stat, 4)`$ and one-sided p-value `r format.pval(p_value, digits = 4)` $>0.05$, we fail to reject $H_0$. The estimate (`r sprintf("%.2f", 100 * test_bacc)`%) exceeds 70%, but the 95% CI includes 70%. Evidence that balanced accuracy exceeds 70% is insufficient; deployment is not recommended.
 
 <!-- 
 Add your AI-usage statement below, as needed. Some possible examples:
@@ -369,12 +424,9 @@ Please use one of these templates, or write your own AI use statement below. For
 
 ### AI Statement
 
-I used ChatGPT (free tier) for syntax, phrasing and
-sentence formatting.
+I used ChatGPT (free tier) for syntax, phrasing and sentence formatting.
 
 <!-------------------------------- END OF TASK -------------------------------->
-
-*****
 
 <!---
 The final code chunk below will check that all required variables have been 
