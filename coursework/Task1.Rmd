@@ -215,7 +215,115 @@ d. (15%) Using your fuction `calc_bacc()` and your data in `X_tune`, iterate ove
 
 ## Question 2
 
+### (a) Further splitting of the training data
 
+```{r question2a, echo=FALSE}
+set.seed(MY_STUDENT_ID)
+
+N_fit <- floor(0.8 * nrow(X_train))
+
+fit_ids <- sample(nrow(X_train), N_fit, replace = FALSE)
+
+X_fit <- X_train[fit_ids, ]
+X_tune <- X_train[-fit_ids, ]
+```
+
+An approximately 80/20 random split without replacement gives `r nrow(X_fit)` fitting and `r nrow(X_tune)` tuning observations.
+
+### (b) Fitting the logistic regression model
+
+Binomial logistic regression (`glm()`) on `X_fit` estimates positive-class probabilities, excluding the identifier.
+
+```{r question2b, echo=FALSE}
+model_tuning <- glm(
+  Class ~ .,
+  data = X_fit[, -1],
+  family = binomial
+)
+```
+
+### (c) Implementing the balanced accuracy function
+
+Following [Irizarry (2019, Section 27.4.5)](https://rafalab.dfci.harvard.edu/dsbook/introduction-to-machine-learning.html#balanced-accuracy-and-f_1-score), predict class 1 if probability exceeds the threshold; otherwise 0.
+Balanced accuracy weights both classes equally.
+$$
+\text{Sensitivity}=\frac{TP}{TP+FN},\quad
+\text{Specificity}=\frac{TN}{TN+FP},\quad
+BA=\frac{\text{Sensitivity}+\text{Specificity}}{2}.
+$$
+$TP$, $TN$, $FP$ and $FN$ count true positives, true negatives, false positives and false negatives, respectively.
+
+```{r question2c, echo=FALSE}
+calc_bacc <- function(probs, thres, truth) {
+
+  preds <- ifelse(probs > thres, 1, 0)
+
+  TP <- sum(preds == 1 & truth == 1)
+  TN <- sum(preds == 0 & truth == 0)
+  FP <- sum(preds == 1 & truth == 0)
+  FN <- sum(preds == 0 & truth == 1)
+
+  sensitivity <- TP / (TP + FN)
+  specificity <- TN / (TN + FP)
+
+  return((sensitivity + specificity) / 2)
+}
+```
+
+### (d) Finding the optimal threshold
+
+Using `model_tuning` probabilities on `X_tune`, select the lowest threshold maximising balanced accuracy over 0 to 1 (step 0.01).
+
+```{r question2d, echo=FALSE, fig.height=2, fig.width=4, fig.align='center', out.width='3in'}
+tune_probs <- predict(
+  model_tuning,
+  newdata = X_tune,
+  type = "response"
+)
+
+thresholds <- seq(0, 1, by = 0.01)
+bacc_values <- numeric(length(thresholds))
+
+for (i in seq_along(thresholds)) {
+  bacc_values[i] <- calc_bacc(
+    tune_probs,
+    thresholds[i],
+    X_tune$Class
+  )
+}
+
+thres_opt <- thresholds[which.max(bacc_values)]
+
+par(mar = c(3.5, 4, 0.75, 0.75), mgp = c(2.3, 0.8, 0))
+
+plot(
+  thresholds,
+  bacc_values,
+  type = "l",
+  lwd = 2,
+  col = "steelblue4",
+  xlab = "Classification threshold",
+  ylab = "",
+  ylim = c(min(bacc_values), max(bacc_values) + 0.04),
+  las = 1,
+  bty = "l"
+)
+
+mtext("Balanced accuracy", side = 2, line = 2.8)
+segments(thres_opt, par("usr")[3], thres_opt, max(bacc_values), col = "firebrick", lty = 2)
+points(thres_opt, max(bacc_values), pch = 19, col = "firebrick")
+text(
+  thres_opt,
+  max(bacc_values),
+  labels = sprintf("Selected: %.2f", thres_opt),
+  pos = 3,
+  offset = 0.5,
+  cex = 0.85,
+  col = "firebrick"
+)
+```
+
+Optimal threshold: `r sprintf("%.2f", thres_opt)`; tuning balanced accuracy: `r sprintf("%.4f", max(bacc_values))`.
 
 <!----------------------------------------------------------------------------->
 
