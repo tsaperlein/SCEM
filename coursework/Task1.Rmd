@@ -1,8 +1,8 @@
 ---
 title: "SCEM Coursework 2026"
 subtitle: "Task I"
-author: YOUR NAME HERE (YOUR STUDENT ID HERE)
-email: your_email_here@bristol.ac.uk
+author: Alexandros Tsaparas (2910885)
+email: uv26887@bristol.ac.uk
 # ------------------------------------------------
 # No need to change anything after this point.
 abstract: "By submitting this document, the author acknowledges that the work contained therein is their own, created according to the instructions from the coursework brief. The author also declares that any use of AI tools was done in accordance with this coursework's AI usage policy, as stated in the SCEM 2026 Coursework General Instructions."
@@ -76,8 +76,8 @@ In this task, you will start exploring the problem of performance assessment of 
 ## IMPORTANT: 
 ## Replace the placeholder values below by your own student ID number and your name.
 
-MY_STUDENT_ID <- 1234567            ## Replace by your own student number
-MY_NAME <- "ENTER YOUR NAME HERE"   ## Replace by your own name
+MY_STUDENT_ID <- 2910885            ## Replace by your own student number
+MY_NAME <- "Alexandros Tsaparas"   ## Replace by your own name
 ```
 
 ```{r Setup, echo=FALSE, message=FALSE, warning=FALSE}
@@ -240,7 +240,8 @@ Please use one of these templates, or write your own AI use statement below. For
 
 ### AI Statement
 
-Enter your statement here.
+I used ChatGPT (free tier) for syntax, phrasing and
+sentence formatting.
 
 <!-------------------------------- END OF TASK -------------------------------->
 
