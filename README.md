@@ -9,6 +9,7 @@ University of Bristol, 2026. This repository brings together the three coursewor
 
 - `coursework/` contains all three R Markdown templates and both input datasets. Work and knit here so that relative paths resolve.
 - `docs/` contains the lecturer instructions, check-block updates, [submission checklist](docs/SUBMISSION_CHECKLIST.md) and [file map](docs/FILE_MAP.md).
+- [Lab study resources](docs/lab/README.md) include the study guide and instructions for using `scripts/lab/` to find questions and worked solutions.
 - `examples/` contains the practice task and its worked solution in R Markdown and PDF.
 - `submission/` is a staging folder for the final nine files.
 
