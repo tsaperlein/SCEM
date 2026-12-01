@@ -242,7 +242,7 @@ model_tuning <- glm(
 
 ### (c) Implementing the balanced accuracy function
 
-Following ([Irizarry, 2019, §27.4.5](https://rafalab.dfci.harvard.edu/dsbook/introduction-to-machine-learning.html#balanced-accuracy-and-f_1-score)), predict class 1 if probability exceeds the threshold; otherwise 0.
+Following [Irizarry (2019, §27.4.5)](https://rafalab.dfci.harvard.edu/dsbook/introduction-to-machine-learning.html#balanced-accuracy-and-f_1-score), predict class 1 if probability exceeds the threshold; otherwise 0.
 Balanced accuracy weights both classes equally.
 $$
 \text{Sensitivity}=\frac{TP}{TP+FN},\quad
