@@ -422,7 +422,7 @@ Please use one of these templates, or write your own AI use statement below. For
 
 ### AI Statement
 
-I used ChatGPT (free tier) for syntax, phrasing and sentence formatting.
+I used ChatGPT (free tier) for proofreading, minor R syntax issues and R Markdown formatting.
 
 <!-------------------------------- END OF TASK -------------------------------->
 
