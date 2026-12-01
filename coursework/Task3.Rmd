@@ -155,7 +155,11 @@ a. (5%) Investigate which packages you would like to use to implement the releva
 -->
 
 # Introduction
-In this task, we are investigating...
+
+I compare four Random Forest strategies ([Breiman, 2001](https://doi.org/10.1023/A:1010933404324)) for the linear B-cell epitope classification problem family. The methods are an unweighted Random Forest on the original data (RF), random undersampling with Random Forest (US + RF), ROSE synthetic rebalancing
+with Random Forest (ROSE + RF; [Menardi and Torelli, 2014](https://doi.org/10.1007/s10618-012-0295-5)), and cost-sensitive Random Forest with inverse-frequency class weights (CS + RF; [Fernández et al., 2018](https://doi.org/10.1007/978-3-319-98074-4_4)).
+
+All four forests use the default `ranger` settings, except for `class.weights` in CS + RF ([Wright and Ziegler, 2017](https://doi.org/10.18637/jss.v077.i01); [`ranger` documentation](https://search.r-project.org/CRAN/refmans/ranger/html/ranger.html)). No hyperparameter tuning is performed. Synthetic training observations are generated using `ROSE` ([Lunardon et al., 2014](https://journal.r-project.org/articles/RJ-2014-008/)), and `SCEMChecker` generates the experimental datasets.
 
 <!----------------------------------------------------------------------------->
 
