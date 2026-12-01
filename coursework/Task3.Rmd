@@ -374,7 +374,14 @@ NOTE: Aim for a summary that fits comfortably in the first page of the resulting
 -->
 
 # Executive summary
-In this report, we...
+
+This experiment compares four Random Forest training strategies for linear B-cell epitope classification: RF, US + RF, ROSE + RF and CS + RF (defined below). Each strategy was assessed using balanced accuracy (BA) on the same test observations within each of `r length(datasets)` datasets. The objective is to recommend a strategy for future problems in the same family.
+
+A blocked analysis of variance (ANOVA) tested for differences in mean BA, followed by Tukey-adjusted pairwise comparisons when significant. The observed mean BA values were `r mean_summary`.
+`r if (omnibus_significant) "The ANOVA detected a significant difference among methods at the 5% level." else "The ANOVA did not detect a significant difference among methods at the 5% level."`
+`r if (omnibus_significant) sprintf("Tukey-adjusted comparisons identified %d of the six method pairs as significantly different.", length(significant_pairs)) else ""`
+
+`r if (!omnibus_significant) "I recommend retaining RF." else if (best_significant_against_all) paste0("I recommend ", best_method, ".") else paste0("I provisionally recommend ", best_method, ".")`
 
 <!----------------------------------------------------------------------------->
 
@@ -590,10 +597,11 @@ a. (10%) Summarise the conclusions that you can derive from your experiment, and
 
 # Conclusions
 
-Based on the results obtained...
-
-
-*****
+`r recommendation`
+`r if (omnibus_significant && best_method != "RF") contrast_text(best_method, "RF") else ""`
+`r if (omnibus_significant && !(best_method != "RF" && runner_up == "RF")) contrast_text(best_method, runner_up) else ""`
+`r if (omnibus_significant && get_contrast(best_method, runner_up)[["p adj"]] > alpha) paste0("The experiment does not establish superiority of ", best_method, " over ", runner_up, ".") else ""`
+The standardised effect of 0.5 was a planning target, not a threshold of practical equivalence. I would validate the recommendation on independent datasets before generalising it to future problems in the same family.
 
 <!-- 
 Add your AI-usage statement below, as needed. Some possible examples:
