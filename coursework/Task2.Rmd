@@ -343,14 +343,132 @@ Implement the statistical test discussed in Montgomery and Runger (2010), chapte
 
 ## Question 2
 
-Something could be written here...
+**(a-b) Test-set performance.** Both models are evaluated on the same untouched test rows ($n=`r nrow(X_test)`$). Following the large-sample approximation for proportions described by [Montgomery and Runger (2010, §§8-4, 10-6.1 and 10-6.3)](https://www.oreilly.com/library/view/applied-statistics-and/9780470053041/), BA is treated as a proportion, and its 95% CI is given by $\hat p\pm z_{0.975}\sqrt{\hat p(1-\hat p)/n}$.
 
-```{r even_more_code, echo=FALSE, fig.align='center', fig.height=2, fig.width=4}
-# some code. 
-# notice the optional parameters in this code block to control the graphical output
+```{r question2a-b, echo=FALSE, fig.align='center', fig.height=2.6, fig.width=4.7}
+test_probs_bl <- predict(model_bl, newdata = X_test, type = "response")
+test_probs_us <- predict(model_us, newdata = X_test, type = "response")
 
+test_bacc_bl <- calc_bacc(test_probs_bl, thr_bl, X_test$Class)
+test_bacc_us <- calc_bacc(test_probs_us, thr_us, X_test$Class)
+
+n <- nrow(X_test)
+alpha <- 0.05
+z <- qnorm(1 - alpha / 2)
+estimates <- c(test_bacc_bl, test_bacc_us)
+SE <- sqrt(estimates * (1 - estimates) / n)
+
+df_bacc <- data.frame(
+  Model = c("Baseline", "Undersampled"),
+  Estimate = estimates,
+  CI.lower = estimates - z * SE,
+  CI.upper = estimates + z * SE
+)
+
+model_positions <- seq_len(nrow(df_bacc))
+
+# Plot test-set balanced accuracies and confidence intervals
+old_par <- par(no.readonly = TRUE)
+par(mar = c(3.5, 4.2, 2, 0.75), mgp = c(2.5, 0.8, 0))
+
+plot(
+  model_positions,
+  df_bacc$Estimate,
+  type = "n",
+  xlim = c(0.5, 2.5),
+  ylim = range(df_bacc$CI.lower, df_bacc$CI.upper) + c(-0.01, 0.01),
+  xaxt = "n",
+  xlab = "",
+  ylab = "BA",
+  main = "Test estimates with 95% CIs",
+  cex.main = 0.9,
+  las = 1,
+  bty = "l"
+)
+
+axis(
+  1,
+  at = model_positions,
+  labels = df_bacc$Model,
+  cex.axis = 0.85
+)
+
+arrows(
+  model_positions, df_bacc$CI.lower,
+  model_positions, df_bacc$CI.upper,
+  angle = 90,
+  code = 3,
+  length = 0.07,
+  col = model_colours,
+  lwd = 2
+)
+
+points(
+  model_positions,
+  df_bacc$Estimate,
+  pch = 19,
+  cex = 1.2,
+  col = model_colours
+)
+
+par(old_par)
+
+# Confidence interval for the difference
+ci_2prop_ls <- function(p1, p2, n, alpha) {
+  z <- qnorm(1 - alpha / 2)
+  gain <- p1 - p2
+  SE <- sqrt((p1 * (1 - p1) + p2 * (1 - p2)) / n)
+
+  return(c(gain - z * SE, gain + z * SE))
+}
+
+gain <- test_bacc_us - test_bacc_bl
+ci_us_vs_bl <- ci_2prop_ls(test_bacc_us, test_bacc_bl, n, alpha)
+
+# Two-sided hypothesis test
+p_pool <- (test_bacc_us + test_bacc_bl) / 2
+SE0 <- sqrt(2 * p_pool * (1 - p_pool) / n)
+z_stat <- gain / SE0
+pval_2prop <- 2 * pnorm(abs(z_stat), lower.tail = FALSE)
+
+decision <- if (pval_2prop <= alpha) {
+  "reject"
+} else {
+  "fail to reject"
+}
+
+significance <- if (pval_2prop <= alpha) {
+  "statistically significant"
+} else {
+  "not statistically significant"
+}
 ```
 
+Test BA: baseline `r sprintf("%.2f", 100 * test_bacc_bl)`%; undersampled `r sprintf("%.2f", 100 * test_bacc_us)`%.
+
+**(c) Interval for the gain.** Let $p_1,p_2$ be the underlying BAs of the undersampled and baseline models, with estimates $\hat p_1,\hat p_2$. The gain $\Delta=p_1-p_2$ is estimated by $\hat\Delta=\hat p_1-\hat p_2$.
+
+Unpooled 95% CI:
+$$
+\hat\Delta\ \pm\ z_{0.975}
+\sqrt{\frac{\hat p_1(1-\hat p_1)+\hat p_2(1-\hat p_2)}{n}}.
+$$
+
+Gain: `r sprintf("%+.2f", 100 * gain)` percentage points (95% CI [`r sprintf("%.2f", 100 * ci_us_vs_bl[1])`, `r sprintf("%.2f", 100 * ci_us_vs_bl[2])`]).
+
+**(d) Two-sided test.**
+$$
+H_0:p_1=p_2,\qquad H_1:p_1\ne p_2.
+$$
+
+Pooled estimate $\bar p=(\hat p_1+\hat p_2)/2$; test statistic:
+$$
+z_0=\frac{\hat\Delta}{\sqrt{2\bar p(1-\bar p)/n}}.
+$$
+
+Two-sided p-value: $p=2\Phi(-|z_0|)$, where $\Phi$ is the standard normal CDF. With $z_0=`r round(z_stat, 4)`$ and $p=`r format.pval(pval_2prop, digits = 4)`$, we `r decision` $H_0$ at 5%; the gain is `r significance`.
+
+Results are approximate: models share test cases and BA averages class-specific rates, unlike independent binomial proportions.
 
 <!----------------------------------------------------------------------------->
 
@@ -361,8 +479,7 @@ a. (10%) Based on the results of your test, on the estimate/CI on the performanc
 
 # Conclusions
 
-
-*****
+Random undersampling reduced the class imbalance but did not improve test-set BA. The CI includes both zero and the minimally relevant gain of 3 percentage points, meaning a practically meaningful improvement cannot be ruled out. However, the evidence is insufficient to justify replacing the baseline. Therefore, I recommend retaining the baseline model, which also avoids discarding potentially informative training observations.
 
 <!-- 
 Add your AI-usage statement below, as needed. Some possible examples:
