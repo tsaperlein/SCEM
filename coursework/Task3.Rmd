@@ -115,6 +115,55 @@ if(!(is.character(MY_NAME) & length(MY_NAME == 1))){
 set.seed(MY_STUDENT_ID)
 ```
 
+<!-- Compute once before writing the executive summary; no output is printed. -->
+```{r compute_sample_sizes, include=FALSE}
+if (!file.exists("Task1_sessionInfo.rds")) {
+  stop("Task1_sessionInfo.rds is required in the Rmd directory.")
+}
+task1 <- readRDS("./Task1_sessionInfo.rds")
+N_test <- task1$required_vars$N_test$value
+rm(task1)
+# Independently check the Task I worst-case sample-size formula.
+N_test_check <- ceiling(qnorm(0.975)^2 * 0.5 * 0.5 / 0.03^2)
+if (N_test != N_test_check) {
+  stop("Task I N_test does not match the stated worst-case formula; check Task I before proceeding.")
+}
+
+alpha <- 0.05
+power_result <- power.t.test(
+  delta = 0.5,
+  sd = 1,
+  sig.level = alpha,
+  power = 0.8,
+  type = "paired",
+  alternative = "two.sided",
+  strict = TRUE
+)
+
+N <- ceiling(power_result$n)
+achieved_power <- power.t.test(
+  n = N,
+  delta = 0.5,
+  sd = 1,
+  sig.level = alpha,
+  type = "paired",
+  alternative = "two.sided",
+  strict = TRUE
+)$power
+
+library(SCEMChecker)
+if (packageVersion("SCEMChecker") < package_version("0.0.0.9022")) {
+  stop("SCEMChecker version 0.0.0.9022 or later is required.")
+}
+if (!file.exists("maindata.rds")) {
+  stop("maindata.rds is required in the Rmd directory.")
+}
+
+maindata <- readRDS("./maindata.rds")
+datasets <- get_cw_datasets(seed = MY_STUDENT_ID, N = N, maindata = maindata)
+
+```
+
 <!----------------------------------------------------------------------------->
 
 <!-- EXECUTIVE SUMMARY
@@ -208,20 +257,15 @@ Note that `get_cw_datasets()` returns a named list object, with each component b
 
 # Experimental design
 
-As stated earlier, the objective of this experiment...
+The treatment factor is training strategy (RF, US + RF, ROSE + RF and CS + RF), and each generated dataset is a block. All four methods use the same training and test split within each block, with BA as the response. The initial blocked ANOVA tests $H_0:\mu_1=\mu_2=\mu_3=\mu_4$ against the alternative that at least one population mean BA $\mu_i$ differs. If significant, Tukey-adjusted all-pairs comparisons identify which methods differ while controlling the family-wise error rate.
 
-```{r some_more_code, echo=FALSE}
-# You can add some code here
-```
+For sample-size planning, the significance level is $\alpha=0.05$, the target power is $1-\beta=0.80$ (where $\beta$ is the Type II error probability), and the minimally relevant standardised paired effect is $d^*=|\Delta|/\sigma_D=0.5$. Here $\Delta$ is the true mean BA difference between two methods, and $\sigma_D$ is the standard deviation of their within-dataset differences. For $N$ paired datasets, the two-sided paired $t$ calculation uses $N-1$ degrees of freedom and noncentrality $d^*\sqrt{N}$, with no multiplicity adjustment at the planning stage, as requested ([R Core Team, `power.t.test()`](https://search.r-project.org/R/refmans/stats/html/power.t.test.html)).
 
-After the calculation of...
+Rounding up gives `r N` datasets and `r 4 * N` model evaluations. The achieved planning power is `r sprintf("%.3f", achieved_power)` for a two-sided paired test at $d^*=0.5$, not for the ANOVA or Tukey comparisons. The Task I value, reloaded from `Task1_sessionInfo.rds`, is $N_{\rm test}=`r N_test`$ test observations per dataset. It agrees with $\lceil z_{0.975}^2(0.5)(0.5)/0.03^2\rceil$, where $z_{0.975}$ is the 97.5th percentile of the standard normal distribution. This targets a 3-percentage-point half-width for a 95% confidence interval (CI), treating BA as a proportion under the coursework's worst-case binomial approximation.
 
-```{r even_more_code, echo = FALSE}
-# And here too, and in as many code chunks as needed.
+The datasets are generated from `maindata.rds` with `SCEMChecker` (version `r as.character(packageVersion("SCEMChecker"))`), using the student ID as the seed and the calculated $N$.
 
-```
-
-Finally, ...
+For each dataset I split the rows once, exclude the epitope identifier and apply rebalancing only to the training rows. US + RF retains the smaller class and samples the larger class without replacement to match its size. ROSE + RF generates the original training-set size with target class probability 0.5. CS + RF retains the original training data and uses weights $w_c=n_{\rm train}/(2n_c)$, where $n_{\rm train}$ is the training-set size, $n_c$ is the number of training observations in class $c\in\{0,1\}$, and $w_c$ is its weight.
 
 <!----------------------------------------------------------------------------->
 
