@@ -234,6 +234,129 @@ results <- do.call(rbind, results_list)
 
 ```
 
+```{r analysis, include=FALSE}
+results$Dataset <- factor(results$Dataset)
+results$Method <- factor(results$Method, levels = c("RF", "US + RF", "ROSE + RF", "CS + RF"))
+
+scores_by_method <- split(results$Bal.acc, results$Method)
+n_scores <- lengths(scores_by_method)
+estimates <- vapply(scores_by_method, mean, numeric(1))
+SE <- vapply(scores_by_method, sd, numeric(1)) / sqrt(n_scores)
+margin <- qt(1 - alpha / 2, df = n_scores - 1) * SE
+
+df_summary <- data.frame(
+  Method = names(estimates),
+  Estimate = unname(estimates),
+  CI.lower = unname(estimates - margin),
+  CI.upper = unname(estimates + margin)
+)
+
+anova_model <- aov(Bal.acc ~ Dataset + Method, data = results)
+anova_table <- anova(anova_model)
+pval_anova <- anova_table["Method", "Pr(>F)"]
+model_residuals <- residuals(anova_model)
+residual_sd <- tapply(model_residuals, results$Method, sd)
+residual_normality <- shapiro.test(model_residuals)
+df_method <- anova_table["Method", "Df"]
+df_error <- anova_table["Residuals", "Df"]
+
+tukey_results <- TukeyHSD(anova_model, which = "Method", conf.level = 1 - alpha)
+tukey_matrix <- tukey_results$Method
+
+method_pairs <- combn(names(estimates), 2)
+
+# Use the same calculated results for the executive summary and conclusions.
+omnibus_significant <- pval_anova <= alpha
+format_pct <- function(x) sprintf("%.2f%%", 100 * x)
+format_pp <- function(x) sprintf("%+.2f", 100 * x)
+format_p <- function(x) format.pval(x, digits = 3, eps = 0.001)
+ordered_methods <- names(sort(estimates, decreasing = TRUE))
+best_method <- ordered_methods[1]
+runner_up <- ordered_methods[2]
+mean_summary <- paste(paste0(names(estimates), ": ", format_pct(estimates)),
+                      collapse = "; ")
+
+# Return contrasts in the requested direction, irrespective of Tukey row order.
+get_contrast <- function(first, second) {
+  direct <- paste(first, second, sep = "-")
+  reverse <- paste(second, first, sep = "-")
+  if (direct %in% rownames(tukey_matrix)) return(tukey_matrix[direct, ])
+  x <- tukey_matrix[reverse, ]
+  setNames(c(-x[["diff"]], -x[["upr"]], -x[["lwr"]], x[["p adj"]]),
+           c("diff", "lwr", "upr", "p adj"))
+}
+contrast_text <- function(first, second) {
+  x <- get_contrast(first, second)
+  paste0(first, " minus ", second, ": ", format_pp(x[["diff"]]),
+         " percentage points (simultaneous 95% CI [", format_pp(x[["lwr"]]),
+         ", ", format_pp(x[["upr"]]), "], adjusted p ",
+         if (x[["p adj"]] < 0.001) "< 0.001" else
+           paste0("= ", format_p(x[["p adj"]])), ").")
+}
+# Summarise all pairwise results, not just the two leading methods.
+significant_pairs <- character(0)
+uncertain_pairs <- character(0)
+for (k in seq_len(ncol(method_pairs))) {
+  first <- method_pairs[2, k]
+  second <- method_pairs[1, k]
+  x <- get_contrast(first, second)
+  if (x[["p adj"]] <= alpha) {
+    if (x[["diff"]] > 0) {
+      significant_pairs <- c(significant_pairs, paste(first, "over", second))
+    } else {
+      significant_pairs <- c(significant_pairs, paste(second, "over", first))
+    }
+  } else {
+    uncertain_pairs <- c(uncertain_pairs, paste(first, "vs", second))
+  }
+}
+pairwise_summary <- if (!omnibus_significant) {
+  "Post-hoc comparisons were not interpreted because the omnibus test was not significant."
+} else {
+  paste0("Significant advantages: ",
+         if (length(significant_pairs)) paste(significant_pairs, collapse = "; ") else "none",
+         ". Comparisons without a significant difference: ",
+         if (length(uncertain_pairs)) paste(uncertain_pairs, collapse = "; ") else "none",
+         ".")
+}
+competitors <- setdiff(names(estimates), best_method)
+best_significant_against_all <- omnibus_significant && all(vapply(
+  competitors, function(m) get_contrast(best_method, m)[["p adj"]] <= alpha &&
+    get_contrast(best_method, m)[["diff"]] > 0, logical(1)))
+recommendation <- if (!omnibus_significant) {
+  paste0("I would retain RF as the baseline; the experiment provides insufficient ",
+         "evidence to recommend a different strategy.")
+} else if (best_significant_against_all) {
+  paste0("I recommend ", best_method, " as the first strategy to try; it had ",
+         "the highest observed mean BA and was significantly better than all alternatives.")
+} else {
+  paste0("I recommend ", best_method, " as a provisional first strategy to try ",
+         "because it had the highest observed mean BA, not because superiority ",
+         "over every alternative was established.")
+}
+
+# Numerical summaries to support, but not replace, visual diagnostics.
+fitted_values <- fitted(anova_model)
+fit_groups <- cut(rank(fitted_values, ties.method = "average"),
+                  breaks = c(0, length(fitted_values) / 3,
+                             2 * length(fitted_values) / 3, length(fitted_values)),
+                  labels = c("low", "middle", "high"), include.lowest = TRUE)
+residual_means <- tapply(model_residuals, fit_groups, mean)
+curvature_note <- if (all(is.finite(residual_means)) &&
+                      residual_means["low"] < 0 &&
+                      residual_means["middle"] > 0 &&
+                      residual_means["high"] < 0) {
+  "The residuals-versus-fitted plot shows a clear inverted-U pattern, with negative residuals at lower and higher fitted values and positive residuals in the middle. This suggests a departure from the additivity assumption of the blocked ANOVA. Consequently, the ANOVA and Tukey results should be interpreted cautiously, particularly given the potential dependence between datasets."
+} else if (all(is.finite(residual_means)) &&
+           residual_means["low"] > 0 && residual_means["middle"] < 0 &&
+           residual_means["high"] > 0) {
+  "The positive, negative and positive group means suggest possible curvature in the residuals."
+} else {
+  "These group means alone do not establish a systematic curved pattern."
+}
+
+```
+
 <!----------------------------------------------------------------------------->
 
 <!-- EXECUTIVE SUMMARY
@@ -378,14 +501,84 @@ a. (20%) Following the experimental design that you described earlier:
 
 # Experimental results
 
-After running the experiment, we have...
+Each dataset contributes one BA score per strategy: $\mathrm{BA}=\tfrac12\left(\tfrac{TP}{TP+FN}+\tfrac{TN}{TN+FP}\right)$, where $TP$, $TN$, $FP$ and $FN$ are true positives, true negatives, false positives and false negatives, respectively. For each method, the plot shows the mean BA $\bar y$ and marginal 95% CI $\bar y\pm t_{0.975,N-1}s/\sqrt N$, where $s$ is the sample standard deviation across datasets and $t_{0.975,N-1}$ is the corresponding Student $t$ quantile. These are intervals for individual means, not pairwise differences.
 
-```{r, echo = FALSE}
-# Etc etc, more and more code!
+The blocked ANOVA model is $Y_{ij}=\mu+\tau_i+b_j+\varepsilon_{ij}$, where $Y_{ij}$ is the BA of method $i$ on dataset $j$, $\mu$ is the grand mean, $\tau_i$ is the method effect, $b_j$ is the dataset effect, and $\varepsilon_{ij}$ is the residual error. The model assumes additive effects and approximately normal errors with common variance and independent blocks. A method-by-dataset interaction cannot be estimated separately with one score per cell. As generated datasets can share observations from the same source pool, inference about future independent datasets is limited.
+
+```{r plot_summary, echo=FALSE, fig.height=2.25, fig.width=5.8, fig.align='center'}
+method_positions <- seq_len(nrow(df_summary))
+par(mar = c(3.5, 4, 2, 0.75), mgp = c(2.3, 0.8, 0))
+
+plot(
+  method_positions,
+  df_summary$Estimate,
+  pch = 19,
+  col = "steelblue4",
+  xlim = c(0.5, length(method_positions) + 0.75),
+  ylim = c(min(df_summary$CI.lower), max(df_summary$CI.upper) + 0.01),
+  xaxt = "n",
+  xlab = "Classification method",
+  ylab = "",
+  main = "Mean performance with 95% CIs",
+  cex.main = 0.9,
+  las = 1,
+  bty = "l"
+)
+
+mtext("BA", side = 2, line = 2.9)
+axis(1, at = method_positions, labels = df_summary$Method, cex.axis = 0.85)
+segments(method_positions, df_summary$CI.lower, method_positions, df_summary$CI.upper,
+         col = "steelblue4", lwd = 2)
+text(method_positions, df_summary$Estimate,
+     labels = sprintf("%.3f", df_summary$Estimate), pos = 4, cex = 0.75)
+
 
 ```
 
-The results indicate...
+The method test gave
+$F_{`r df_method`,`r df_error`}=`r sprintf("%.2f", anova_table["Method", "F value"])`$
+(`r if (pval_anova < 0.001) "$p<0.001$" else paste0("$p=", signif(pval_anova, 3), "$")`).
+`r if (omnibus_significant) "I reject equality of mean BA at 5%. The Tukey table reports each difference as the first method minus the second." else "I fail to reject equality of mean BA at 5%; no post-hoc comparisons are interpreted."`
+
+```{r tukey_table, echo=FALSE}
+if (omnibus_significant) {
+  comparisons <- as.data.frame(tukey_results$Method)
+  names(comparisons) <- c("Difference", "Lower", "Upper", "Adjusted p")
+  comparisons[["Adjusted p"]] <- ifelse(comparisons[["Adjusted p"]] < 0.001,
+                                       "< 0.001", format_p(comparisons[["Adjusted p"]]))
+  knitr::kable(comparisons, digits = 4, col.names = names(comparisons),
+               caption = "Tukey pairwise comparisons with simultaneous 95% confidence intervals.")
+}
+```
+
+
+### Model diagnostics and pairwise comparisons
+
+```{r diagnostics, echo=FALSE, fig.height=2.25, fig.width=5.8, fig.align='center'}
+old_par <- par(mfrow = c(1, 2), mar = c(3.5, 3.75, 2, 0.7), mgp = c(2.25, 0.7, 0))
+qqnorm(model_residuals, main = "Normal Q-Q", pch = 19, cex = 0.55,
+       xlab = "Normal quantiles", ylab = "Residual quantiles", cex.main = 0.9)
+qqline(model_residuals, col = "steelblue4")
+plot(fitted(anova_model), model_residuals, main = "Residuals vs fitted",
+     pch = 19, cex = 0.55, xlab = "Fitted BA",
+     ylab = "Residual", cex.main = 0.9)
+abline(h = 0, col = "steelblue4", lty = 2)
+par(old_par)
+```
+
+Residual standard deviations by method ranged from
+`r sprintf("%.3f", min(residual_sd))` to
+`r sprintf("%.3f", max(residual_sd))`.
+The Shapiro--Wilk check on the residuals gave
+$p=`r format.pval(residual_normality$p.value, digits = 2)`$.
+`r if (residual_normality$p.value <= alpha) "This suggests a departure from normality." else "This does not provide sufficient evidence against normality, but does not establish it."`
+The normal quantile-quantile (Q-Q) plot assesses departures from a straight line, and the residuals-versus-fitted plot assesses systematic patterns and changes in spread. Mean residuals in the lower, middle and upper thirds of fitted BA were
+`r paste(sprintf("%+.3f", residual_means), collapse = ", ")`.
+`r curvature_note`
+
+For significant ANOVA results, the simultaneous 95% Tukey interval is
+$\bar y_i-\bar y_k\pm q_{0.95;4,`r df_error`}\sqrt{\mathrm{MSE}/N}$, where $\bar y_i$ and $\bar y_k$ are method means, $q$ is the studentised range quantile for four methods and `r df_error` residual degrees of freedom, and MSE is the blocked model's residual mean square ([R Core Team, `TukeyHSD()`](https://search.r-project.org/R/refmans/stats/html/TukeyHSD.html)).
+`r pairwise_summary` A non-significant comparison does not establish equivalence.
 
 <!----------------------------------------------------------------------------->
 
