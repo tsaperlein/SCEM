@@ -171,7 +171,7 @@ E <- 0.03
 N_test <- ceiling(z^2 * p * (1 - p) / E^2)
 ```
 
-The large-sample test-set size follows ([Montgomery and Runger, 2011, §8.4](https://www.oreilly.com/library/view/applied-statistics-and/9780470053041/Chapter08.html)).
+The large-sample test-set size follows ([Montgomery and Runger, 2010, §8-4](https://www.oreilly.com/library/view/applied-statistics-and/9780470053041/Chapter08.html)).
 $$
 N_{test}=\left\lceil\frac{z_{1-\alpha/2}^{2}p(1-p)}{E^{2}}\right\rceil
 $$
