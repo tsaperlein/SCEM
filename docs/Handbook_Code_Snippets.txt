@@ -1,0 +1,469 @@
+SCEM Coursework Handbook — streamlined R code snippets
+Copy individual blocks as needed; some are alternatives or examples.
+
+# ---- Block 01 | Task I: Baseline classifier | Q1(a) — Required test sample size (10%) ----
+alpha <- 0.05
+E <- 0.03
+p <- 0.5
+z <- qnorm(1 - alpha / 2)
+N_test <- ceiling(z^2 * p * (1 - p) / E^2)
+N_test
+
+# ---- Block 02 | Task I: Baseline classifier | Q1(b) — Split the original dataset (5%) ----
+# Use the template's seed if specified.
+set.seed(42)
+test_id <- sample(seq_len(nrow(X)),
+                  size = N_test, replace = FALSE)
+X_test <- X[test_id, ]
+X_train <- X[-test_id, ]
+
+# ---- Block 03 | Task I: Baseline classifier | Q2(a) — Split the training data (5%) ----
+N_fit <- floor(0.8 * nrow(X_train))
+fit_id <- sample(seq_len(nrow(X_train)),
+                 size = N_fit, replace = FALSE)
+X_fit <- X_train[fit_id, ]
+X_tune <- X_train[-fit_id, ]
+
+# ---- Block 04 | Task I: Baseline classifier | R implementation ----
+model_tuning <- glm(Class ~ ., data = X_fit,
+                    family = binomial)
+
+# ---- Block 05 | Task I: Baseline classifier | Q2(c) — Implement balanced accuracy (10%) ----
+calc_bacc <- function(probs, thres, truth) {
+    pred <- ifelse(probs > thres, "1", "0")
+    TP <- sum(pred == "1" & truth == "1")
+    TN <- sum(pred == "0" & truth == "0")
+    FP <- sum(pred == "1" & truth == "0")
+    FN <- sum(pred == "0" & truth == "1")
+    sensitivity <- TP / (TP + FN)
+    specificity <- TN / (TN + FP)
+    return((sensitivity + specificity) / 2)
+}
+
+# ---- Block 06 | Task I: Baseline classifier | Q2(d) — Optimise the threshold (15%) ----
+tune_probs <- predict(model_tuning, newdata = X_tune,
+                      type = "response")
+thresholds <- seq(0, 1, by = 0.01)
+bacc_values <- numeric(length(thresholds))
+for (i in seq_along(thresholds)) {
+    bacc_values[i] <- calc_bacc(tune_probs, thresholds[i],
+                               X_tune$Class)
+}
+thres_opt <- thresholds[which.max(bacc_values)]
+plot(thresholds, bacc_values, type = "l",
+     xlab = "Classification threshold",
+     ylab = "Balanced accuracy",
+     main = "Threshold optimisation")
+abline(v = thres_opt, col = "red", lty = 2)
+points(thres_opt, max(bacc_values), pch = 19)
+
+# ---- Block 07 | Task I: Baseline classifier | Q2(d) — Optimise the threshold (15%) ----
+bacc_values <- purrr::map_dbl(thresholds,
+    function(t) calc_bacc(tune_probs, t, X_tune$Class))
+
+# ---- Block 08 | Task I: Baseline classifier | Q3(a) — Refit on all training data (5%) ----
+model_testing <- glm(Class ~ ., data = X_train,
+                     family = binomial)
+
+# ---- Block 09 | Task I: Baseline classifier | Q3(b) — Predict and evaluate the test set (5%) ----
+test_probs <- as.numeric(predict(model_testing,
+    newdata = X_test, type = "response"))
+test_bacc <- calc_bacc(test_probs, thres_opt, X_test$Class)
+
+# ---- Block 10 | Task I: Baseline classifier | Q3(c) — 95% confidence interval (15%) ----
+SE <- sqrt(test_bacc * (1 - test_bacc) / N_test)
+E <- qnorm(0.975) * SE
+CI_lower <- test_bacc - E
+CI_upper <- test_bacc + E
+bal_acc_final <- list(
+    Estimate = test_bacc,
+    CI.lower = CI_lower,
+    CI.upper = CI_upper
+)
+bal_acc_final
+
+# ---- Block 11 | Task I: Baseline classifier | Step 2: Calculate the statistic and p-value ----
+p0 <- 0.7
+alpha <- 0.05
+SE0 <- sqrt(p0 * (1 - p0) / N_test)
+z_stat <- (test_bacc - p0) / SE0
+p_value <- pnorm(z_stat, lower.tail = FALSE)
+p_value
+
+# ---- Block 12 | Task I: Baseline classifier | Step 2: Calculate the statistic and p-value ----
+successes <- round(N_test * test_bacc)
+binom.test(successes, N_test, p = 0.7,
+           alternative = "greater")
+
+# ---- Block 13 | Task II: Random undersampling and model comparison | Intro (b) — Load Task I results (2%) ----
+task1 <- readRDS("Task1_sessionInfo.rds")
+X_fit <- task1$required_vars$X_fit$value
+X_tune <- task1$required_vars$X_tune$value
+X_test <- task1$required_vars$X_test$value
+model_bl <- task1$required_vars$model_testing$value
+thr_bl <- task1$required_vars$thres_opt$value
+calc_bacc <- task1$required_vars$calc_bacc$value
+rm(task1)
+
+# ---- Block 14 | Task II: Random undersampling and model comparison | Intro (c) — Calculate class imbalance (3%) ----
+class_counts <- table(X_fit$Class)
+class_props <- class_counts / nrow(X_fit)
+class_counts
+class_props
+
+# ---- Block 15 | Task II: Random undersampling and model comparison | Q1(a) — Create a balanced fitting dataset (5%) ----
+random_undersample <- function(data) {
+    ids_0 <- which(data$Class == "0")
+    ids_1 <- which(data$Class == "1")
+    n_min <- min(length(ids_0), length(ids_1))
+    selected_0 <- ids_0[sample.int(length(ids_0), n_min)]
+    selected_1 <- ids_1[sample.int(length(ids_1), n_min)]
+    selected <- c(selected_0, selected_1)
+    return(data[selected, ])
+}
+set.seed(42)
+X_fit_us <- random_undersample(X_fit)
+
+# ---- Block 16 | Task II: Random undersampling and model comparison | Q1(b) — Fit the undersampled logistic model (5%) ----
+model_us_tuning <- glm(Class ~ ., data = X_fit_us,
+                       family = binomial)
+
+# ---- Block 17 | Task II: Random undersampling and model comparison | Q1(c) — Compare the two threshold curves (15%) ----
+probs_bl <- predict(model_bl, newdata = X_tune,
+                    type = "response")
+probs_us <- predict(model_us_tuning, newdata = X_tune,
+                    type = "response")
+thresholds <- seq(0, 1, by = 0.01)
+bacc_bl <- purrr::map_dbl(thresholds,
+    function(t) calc_bacc(probs_bl, t, X_tune$Class))
+bacc_us <- purrr::map_dbl(thresholds,
+    function(t) calc_bacc(probs_us, t, X_tune$Class))
+df_ft <- data.frame(threshold = thresholds,
+                    bacc_bl = bacc_bl, bacc_us = bacc_us)
+thr_us <- df_ft$threshold[which.max(df_ft$bacc_us)]
+
+# ---- Block 18 | Task II: Random undersampling and model comparison | Q1(d) — Plot and explain both threshold curves (10%) ----
+library(tidyr)
+library(dplyr)
+library(ggplot2)
+df_long <- df_ft |>
+    pivot_longer(cols = c(bacc_bl, bacc_us),
+                 names_to = "Model",
+                 values_to = "BalancedAccuracy")
+df_max <- df_long |>
+    group_by(Model) |>
+    slice_max(BalancedAccuracy, n = 1, with_ties = FALSE) |>
+    ungroup()
+
+# ---- Block 19 | Task II: Random undersampling and model comparison | Q1(d) — Plot and explain both threshold curves (10%) ----
+ggplot(df_long, aes(x = threshold, y = BalancedAccuracy,
+                    colour = Model)) +
+    geom_line(linewidth = 1) +
+    geom_point(data = df_max, size = 3) +
+    scale_colour_manual(
+        values = c(bacc_bl = "#64748b", bacc_us = "#166B79"),
+        labels = c(bacc_bl = "Baseline", bacc_us = "Undersampled")) +
+    labs(title = "Threshold optimisation",
+         x = "Classification threshold", y = "Balanced accuracy",
+         colour = "Model") +
+    theme_minimal()
+
+# ---- Block 20 | Task II: Random undersampling and model comparison | Q1(e) — Refit on full undersampled training data (5%) ----
+X_train <- rbind(X_fit, X_tune)
+X_train_us <- random_undersample(X_train)
+model_us <- glm(Class ~ ., data = X_train_us,
+                family = binomial)
+
+# ---- Block 21 | Task II: Random undersampling and model comparison | Q2(a) — Test balanced accuracies and confidence intervals (10%) ----
+test_probs_bl <- predict(model_bl, newdata = X_test,
+                         type = "response")
+test_probs_us <- predict(model_us, newdata = X_test,
+                         type = "response")
+test_bacc_bl <- calc_bacc(test_probs_bl, thr_bl, X_test$Class)
+test_bacc_us <- calc_bacc(test_probs_us, thr_us, X_test$Class)
+
+# ---- Block 22 | Task II: Random undersampling and model comparison | Q2(a) — Test balanced accuracies and confidence intervals (10%) ----
+ci_1prop_ls <- function(p, n, alpha = 0.05) {
+    z <- qnorm(1 - alpha / 2)
+    SE <- sqrt(p * (1 - p) / n)
+    E <- z * SE
+    return(c(p - E, p + E))
+}
+n <- nrow(X_test)
+ci_bl <- ci_1prop_ls(test_bacc_bl, n)
+ci_us <- ci_1prop_ls(test_bacc_us, n)
+df_bacc <- data.frame(
+    Model = c("Baseline", "Undersampled"),
+    Estimate = c(test_bacc_bl, test_bacc_us),
+    CI.lower = c(ci_bl[1], ci_us[1]),
+    CI.upper = c(ci_bl[2], ci_us[2])
+)
+df_bacc
+
+# ---- Block 23 | Task II: Random undersampling and model comparison | Q2(b) — Plot the estimates and CIs (15%) ----
+ggplot(df_bacc, aes(x = Model, y = Estimate,
+                    ymin = CI.lower, ymax = CI.upper,
+                    colour = Model)) +
+    geom_pointrange(size = 0.8, linewidth = 1) +
+    scale_colour_manual(values = c(Baseline = "#64748b",
+                                  Undersampled = "#166B79")) +
+    labs(title = "Model performance comparison",
+         subtitle = "Balanced accuracy with 95% confidence intervals",
+         x = "Classification model", y = "Balanced accuracy") +
+    theme_minimal() + theme(legend.position = "none")
+
+# ---- Block 24 | Task II: Random undersampling and model comparison | Step 4: Implement the required function ----
+ci_2prop_ls <- function(p1, p2, n, alpha) {
+    z <- qnorm(1 - alpha / 2)
+    diff <- p1 - p2
+    SE <- sqrt((p1 * (1 - p1) + p2 * (1 - p2)) / n)
+    E <- z * SE
+    CI.lower <- diff - E
+    CI.upper <- diff + E
+    return(c(CI.lower, CI.upper))
+}
+ci_us_vs_bl <- ci_2prop_ls(
+    p1 = test_bacc_us, p2 = test_bacc_bl,
+    n = nrow(X_test), alpha = 0.05)
+gain <- test_bacc_us - test_bacc_bl
+
+# ---- Block 25 | Task II: Random undersampling and model comparison | Step 4: Calculate the two-sided p-value ----
+p1 <- test_bacc_us
+p2 <- test_bacc_bl
+n <- nrow(X_test)
+alpha <- 0.05
+p_pool <- (p1 + p2) / 2
+SE0 <- sqrt(2 * p_pool * (1 - p_pool) / n)
+z_stat <- (p1 - p2) / SE0
+pval_2prop <- 2 * pnorm(abs(z_stat), lower.tail = FALSE)
+pval_2prop
+
+# ---- Block 26 | Task II: Random undersampling and model comparison | Conclusions: Statistical and practical relevance (10%) ----
+MRES <- 0.03
+gain <- test_bacc_us - test_bacc_bl
+statistically_significant <- pval_2prop <= 0.05
+estimated_relevant <- gain >= MRES
+supported_relevant <- ci_us_vs_bl[1] >= MRES
+
+# ---- Block 27 | Task III: Multi-dataset Random Forest experiment | Recommended packages and setup ----
+install.packages(c("pak", "ranger", "ROSE", "dplyr",
+                   "ggplot2", "multcomp", "tidyr"))
+pak::pak("fcampelo/SCEMChecker")
+
+# ---- Block 28 | Task III: Multi-dataset Random Forest experiment | Recommended packages and setup ----
+library(SCEMChecker)
+library(ranger)
+library(ROSE)
+library(dplyr)
+library(ggplot2)
+library(multcomp)
+
+# ---- Block 29 | Task III: Multi-dataset Random Forest experiment | Design (b) — Reload test sample size (2%) ----
+task1 <- readRDS("Task1_sessionInfo.rds")
+N_test <- task1$required_vars$N_test$value
+rm(task1)
+# Alternatively, if verified against Task I:
+# N_test <- 1068
+
+# ---- Block 30 | Task III: Multi-dataset Random Forest experiment | Step 3: Implement the exact planning approach ----
+power_result <- power.t.test(
+    n = NULL, delta = 0.5, sd = 1,
+    sig.level = 0.05, power = 0.8,
+    type = "paired", alternative = "two.sided")
+N <- ceiling(power_result$n)
+N
+
+# ---- Block 31 | Task III: Multi-dataset Random Forest experiment | Design (e) — Generate the datasets (4%) ----
+maindata <- readRDS("maindata.rds")
+datasets <- get_cw_datasets(
+    seed = MY_STUDENT_ID, N = N, maindata = maindata)
+
+# ---- Block 32 | Task III: Multi-dataset Random Forest experiment | Step 1 — Balanced accuracy from class predictions ----
+calc_bacc_class <- function(pred, truth) {
+    TP <- sum(pred == "1" & truth == "1")
+    TN <- sum(pred == "0" & truth == "0")
+    FP <- sum(pred == "1" & truth == "0")
+    FN <- sum(pred == "0" & truth == "1")
+    sensitivity <- TP / (TP + FN)
+    specificity <- TN / (TN + FP)
+    return((sensitivity + specificity) / 2)
+}
+
+# ---- Block 33 | Task III: Multi-dataset Random Forest experiment | Step 1 — Balanced accuracy from class predictions ----
+sensitivity <- mean(pred[truth == "1"] == "1")
+specificity <- mean(pred[truth == "0"] == "0")
+return((sensitivity + specificity) / 2)
+
+# ---- Block 34 | Task III: Multi-dataset Random Forest experiment | Step 2 — Random undersampling ----
+random_undersample <- function(data) {
+    ids_0 <- which(data$Class == "0")
+    ids_1 <- which(data$Class == "1")
+    n_min <- min(length(ids_0), length(ids_1))
+    selected_0 <- ids_0[sample.int(length(ids_0), n_min)]
+    selected_1 <- ids_1[sample.int(length(ids_1), n_min)]
+    return(data[c(selected_0, selected_1), ])
+}
+
+# ---- Block 35 | Task III: Multi-dataset Random Forest experiment | Step 3 — ROSE synthetic data generation ----
+X_train_rose <- ROSE::ROSE(
+    Class ~ ., data = X_train,
+    N = nrow(X_train), p = 0.5)$data
+
+# ---- Block 36 | Task III: Multi-dataset Random Forest experiment | Step 4 — Cost-sensitive class weighting ----
+counts <- table(X_train$Class)
+class_weights <- nrow(X_train) / (2 * as.numeric(counts))
+
+model_cs <- ranger(Class ~ ., data = X_train,
+                   class.weights = class_weights)
+
+# ---- Block 37 | Task III: Multi-dataset Random Forest experiment | Step 6 — Complete reusable experiment function ----
+run_experiment <- function(data, dataset_name, N_test) {
+    # 1. Prepare target variable
+    data$Class <- factor(data$Class, levels = c("0", "1"))
+
+    # 2. One shared train-test split
+    test_id <- sample.int(nrow(data), size = N_test,
+                          replace = FALSE)
+    X_test <- data[test_id, ]
+    X_train <- data[-test_id, ]
+
+    # 3. Random undersampling
+    X_train_us <- random_undersample(X_train)
+
+    # 4. Synthetic ROSE data
+    X_train_rose <- ROSE::ROSE(
+        Class ~ ., data = X_train,
+        N = nrow(X_train), p = 0.5)$data
+    X_train_rose$Class <- factor(X_train_rose$Class,
+                                  levels = levels(X_train$Class))
+
+    # 5. Inverse-frequency class weights
+    counts <- table(X_train$Class)
+    class_weights <- nrow(X_train) / (2 * as.numeric(counts))
+
+    # 6. Fit the four methods using default RF settings
+    models <- list(
+        "RF" = ranger(Class ~ ., data = X_train),
+        "US + RF" = ranger(Class ~ ., data = X_train_us),
+        "ROSE + RF" = ranger(Class ~ ., data = X_train_rose),
+        "CS + RF" = ranger(Class ~ ., data = X_train,
+                            class.weights = class_weights)
+    )
+
+    # 7. Evaluate every model on the same test set
+    scores <- vapply(models, function(model) {
+        predictions <- predict(model, data = X_test)$predictions
+        calc_bacc_class(predictions, X_test$Class)
+    }, numeric(1))
+
+    # 8. Return exactly four results for this dataset
+    data.frame(Dataset = dataset_name,
+               Method = names(scores),
+               Bal.acc = unname(scores))
+}
+
+# ---- Block 38 | Task III: Multi-dataset Random Forest experiment | Step 7 — Run across all datasets ----
+set.seed(42)
+results_list <- vector("list", length(datasets))
+for (i in seq_along(datasets)) {
+    results_list[[i]] <- run_experiment(
+        data = datasets[[i]], dataset_name = names(datasets)[i],
+        N_test = N_test)
+}
+results <- bind_rows(results_list)
+
+# ---- Block 39 | Task III: Multi-dataset Random Forest experiment | Step 7 — Run across all datasets ----
+set.seed(42)
+results_list <- lapply(names(datasets), function(dataset_name) {
+    run_experiment(data = datasets[[dataset_name]],
+                   dataset_name = dataset_name, N_test = N_test)
+})
+results <- bind_rows(results_list)
+
+# ---- Block 40 | Task III: Multi-dataset Random Forest experiment | Step 1 — Mean performance and 95% confidence intervals ----
+df_summary <- results |>
+    group_by(Method) |>
+    summarise(
+        N = n(),
+        Estimate = mean(Bal.acc),
+        SD = sd(Bal.acc),
+        SE = SD / sqrt(N),
+        CI.lower = Estimate - qt(0.975, df = N - 1) * SE,
+        CI.upper = Estimate + qt(0.975, df = N - 1) * SE,
+        .groups = "drop")
+df_summary |> arrange(desc(Estimate))
+
+# ---- Block 41 | Task III: Multi-dataset Random Forest experiment | Step 2 — Plot the mean estimates and confidence intervals ----
+ggplot(results, aes(x = Method, y = Bal.acc)) +
+    geom_jitter(width = 0.12, height = 0, alpha = 0.25,
+                size = 1.5, colour = "grey50") +
+    geom_pointrange(
+        data = df_summary,
+        aes(x = Method, y = Estimate,
+            ymin = CI.lower, ymax = CI.upper),
+        inherit.aes = FALSE, colour = "#166B79",
+        linewidth = 1, size = 0.8) +
+    labs(title = "Classification performance across datasets",
+         subtitle = "Mean balanced accuracy and 95% confidence intervals",
+         x = "Classification method", y = "Balanced accuracy") +
+    theme_minimal()
+
+# ---- Block 42 | Task III: Multi-dataset Random Forest experiment | R implementation ----
+results$Dataset <- factor(results$Dataset)
+results$Method <- factor(results$Method,
+    levels = c("RF", "US + RF", "ROSE + RF", "CS + RF"))
+anova_model <- aov(Bal.acc ~ Dataset + Method, data = results)
+summary(anova_model)
+anova_table <- anova(anova_model)
+pval_anova <- anova_table["Method", "Pr(>F)"]
+pval_anova
+
+# ---- Block 43 | Task III: Multi-dataset Random Forest experiment | Step 4 — Check ANOVA assumptions ----
+qqnorm(residuals(anova_model))
+qqline(residuals(anova_model), col = "red")
+plot(fitted(anova_model), residuals(anova_model),
+     xlab = "Fitted values", ylab = "Residuals")
+abline(h = 0, col = "red")
+
+# ---- Block 44 | Task III: Multi-dataset Random Forest experiment | Step 5 — Tukey all-pair comparisons, if significant ----
+if (pval_anova <= 0.05) {
+    tukey_results <- glht(anova_model,
+                         linfct = mcp(Method = "Tukey"))
+    tukey_summary <- summary(tukey_results)
+    tukey_ci <- confint(tukey_results, level = 0.95)$confint
+    pval_tukey <- tukey_summary$test$pvalues
+    df_tukey <- data.frame(
+        Comparison = rownames(tukey_ci),
+        Estimate = tukey_ci[, "Estimate"],
+        CI.lower = tukey_ci[, "lwr"],
+        CI.upper = tukey_ci[, "upr"],
+        p.value = unname(pval_tukey))
+    print(df_tukey)
+}
+
+# ---- Block 45 | Task III: Multi-dataset Random Forest experiment | Optional: plot pairwise differences ----
+if (pval_anova <= 0.05) {
+    ggplot(df_tukey, aes(x = Comparison, y = Estimate)) +
+        geom_hline(yintercept = 0, linetype = "dashed",
+                   colour = "grey50") +
+        geom_pointrange(aes(ymin = CI.lower, ymax = CI.upper),
+                        colour = "#166B79") +
+        coord_flip() +
+        labs(title = "Pairwise comparisons of classification methods",
+             subtitle = "Tukey simultaneous 95% confidence intervals",
+             x = "Method comparison",
+             y = "Difference in mean balanced accuracy") +
+        theme_minimal()
+}
+
+# ---- Block 46 | Task III: Multi-dataset Random Forest experiment | Raw versus standardised MRES ----
+library(tidyr)
+results_wide <- results |>
+    pivot_wider(names_from = Method, values_from = Bal.acc)
+differences <- results_wide[["ROSE + RF"]] - results_wide[["RF"]]
+cohen_d <- mean(differences) / sd(differences)
+# Optional reusable helper (x and y must already be aligned):
+paired_cohen_d <- function(x, y) {
+    differences <- x - y
+    return(mean(differences) / sd(differences))
+}
