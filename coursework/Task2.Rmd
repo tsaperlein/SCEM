@@ -194,17 +194,120 @@ e. (5%) After tuning the classification threshold, you can now use the entire tr
 
 ## Question 1
 
-```{r somecode, echo=FALSE}
-# some code here
+**(a-b) Undersampling and model fitting.** Retain all minority-class (positive) fitting rows and sample equally many negatives without replacement. Both models use the same predictors, excluding the ID.
 
+**(c-d) Threshold tuning.** For $t=0,0.01,\ldots,1$, predict class 1 if $\widehat{\Pr}(Y=1)>t$; otherwise 0. Select the lowest $t$ maximising $\mathrm{BA}=\tfrac12\left(\tfrac{TP}{TP+FN}+\tfrac{TN}{TN+FP}\right)$ on the tuning set. TP, TN, FP and FN count true positives, true negatives, false positives and false negatives, respectively.
+
+```{r question1c-d, echo=FALSE, fig.height=3.1, fig.width=4.7, fig.align='center'}
+# Verify that the model formula excludes the identifier
+id_col <- names(X_fit)[1]
+
+predictor_vars <- all.vars(
+  delete.response(terms(formula(model_bl), data = X_fit))
+)
+
+random_undersample <- function(data) {
+  ids_0 <- which(data$Class == 0)
+  ids_1 <- which(data$Class == 1)
+  n_min <- min(length(ids_0), length(ids_1))
+
+  selected_0 <- ids_0[sample.int(length(ids_0), n_min)]
+  selected_1 <- ids_1[sample.int(length(ids_1), n_min)]
+
+  return(data[c(selected_0, selected_1), ])
+}
+
+X_fit_us <- random_undersample(X_fit)
+model_us_tuning <- glm(formula(model_bl), data = X_fit_us, family = binomial)
+
+tune_probs_bl <- predict(model_bl, newdata = X_tune, type = "response")
+tune_probs_us <- predict(model_us_tuning, newdata = X_tune, type = "response")
+
+thresholds <- seq(0, 1, by = 0.01)
+bacc_bl <- numeric(length(thresholds))
+bacc_us <- numeric(length(thresholds))
+
+for (i in seq_along(thresholds)) {
+  bacc_bl[i] <- calc_bacc(tune_probs_bl, thresholds[i], X_tune$Class)
+  bacc_us[i] <- calc_bacc(tune_probs_us, thresholds[i], X_tune$Class)
+}
+
+df_ft <- data.frame(
+  threshold = thresholds,
+  bacc_bl = bacc_bl,
+  bacc_us = bacc_us
+)
+
+best_bl <- which.max(df_ft$bacc_bl)
+best_us <- which.max(df_ft$bacc_us)
+thr_us <- df_ft$threshold[best_us]
+
+# Compare maximum balanced accuracies
+bacc_diff <- df_ft$bacc_us[best_us] - df_ft$bacc_bl[best_bl]
+
+model_colours <- c("steelblue4", "firebrick")
+
+# Separate the graph and legend to prevent overlap
+old_par <- par(no.readonly = TRUE)
+layout(matrix(c(1, 2), ncol = 1), heights = c(5, 1))
+
+par(mar = c(3.5, 4, 2, 0.75), mgp = c(2.3, 0.8, 0))
+
+matplot(
+  df_ft$threshold,
+  df_ft[c("bacc_bl", "bacc_us")],
+  type = "l",
+  lty = 1,
+  lwd = 2,
+  col = model_colours,
+  main = "Threshold tuning",
+  cex.main = 0.9,
+  ylim = range(c(bacc_bl, bacc_us)) + c(-0.03, 0.03),
+  xlab = "Classification threshold",
+  ylab = "",
+  las = 1,
+  bty = "l"
+)
+
+mtext("BA", side = 2, line = 2.9)
+
+points(
+  df_ft$threshold[c(best_bl, best_us)],
+  c(df_ft$bacc_bl[best_bl], df_ft$bacc_us[best_us]),
+  pch = c(1, 19),
+  cex = c(1.5, 0.9),
+  lwd = 2,
+  col = model_colours
+)
+
+par(mar = c(0, 0, 0, 0))
+plot.new()
+
+legend(
+  "center",
+  legend = c("Baseline", "Undersampled"),
+  col = model_colours,
+  lty = 1,
+  lwd = 2,
+  pch = c(1, 19),
+  horiz = TRUE,
+  cex = 0.8,
+  bty = "n"
+)
+
+layout(1)
+par(old_par)
 ```
 
-Some comment or explanation...
+Maximum BA: baseline `r sprintf("%.2f", 100 * df_ft$bacc_bl[best_bl])`% ($t=`r sprintf("%.2f", df_ft$threshold[best_bl])`$); undersampled `r sprintf("%.2f", 100 * df_ft$bacc_us[best_us])`% ($t=`r sprintf("%.2f", thr_us)`$), difference: `r sprintf("%+.2f", 100 * bacc_diff)` percentage points. The baseline curve is descriptive (refit used tuning rows); its original threshold (`r sprintf("%.2f", thr_bl)`) is retained for testing.
 
-```{r someothercode, echo=FALSE, warning=FALSE}
-# some more code
+**(e) Refit.** Combine fit/tune rows, undersample and refit with the same predictors; retain the tuned threshold.
+
+```{r question1e, echo=FALSE, warning=FALSE}
+X_train <- rbind(X_fit, X_tune)
+X_train_us <- random_undersample(X_train)
+model_us <- glm(formula(model_bl), data = X_train_us, family = binomial)
 ```
-
 
 <!----------------------------------------------------------------------------->
 
