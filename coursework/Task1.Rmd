@@ -386,7 +386,7 @@ bal_acc_final <- list(
 )
 ```
 
-As requested, treat balanced accuracy as a proportion ([Montgomery and Runger, 2011, §8.4](https://www.oreilly.com/library/view/applied-statistics-and/9780470053041/Chapter08.html)).
+As requested, treat balanced accuracy as a proportion ([Montgomery and Runger, 2010, §8-4](https://www.oreilly.com/library/view/applied-statistics-and/9780470053041/Chapter08.html)).
 $$
 \hat{p}\pm z_{1-\alpha/2}\sqrt{\frac{\hat{p}(1-\hat{p})}{N_{\text{test}}}}
 $$
