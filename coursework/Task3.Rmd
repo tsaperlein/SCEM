@@ -164,6 +164,76 @@ datasets <- get_cw_datasets(seed = MY_STUDENT_ID, N = N, maindata = maindata)
 
 ```
 
+```{r functions, include=FALSE}
+random_undersample <- function(data) {
+  ids_0 <- which(data$Class == 0)
+  ids_1 <- which(data$Class == 1)
+  n_min <- min(length(ids_0), length(ids_1))
+
+  selected_0 <- ids_0[sample.int(length(ids_0), n_min)]
+  selected_1 <- ids_1[sample.int(length(ids_1), n_min)]
+
+  return(data[c(selected_0, selected_1), ])
+}
+
+calc_bacc_class <- function(pred, truth) {
+  sensitivity <- mean(pred[truth == "1"] == "1")
+  specificity <- mean(pred[truth == "0"] == "0")
+
+  return((sensitivity + specificity) / 2)
+}
+
+run_experiment <- function(data, dataset_name, N_test) {
+  # The epitope identifier is metadata and must be excluded before ROSE and RF.
+  data$Info_epitope_id <- NULL
+  data$Class <- factor(data$Class, levels = c("0", "1"))
+
+  test_ids <- sample.int(nrow(data), N_test, replace = FALSE)
+  X_test <- data[test_ids, ]
+  X_train <- data[-test_ids, ]
+
+  X_train_us <- random_undersample(X_train)
+  X_train_rose <- ROSE::ROSE(
+    Class ~ .,
+    data = X_train,
+    N = nrow(X_train),
+    p = 0.5
+  )$data
+  X_train_rose$Class <- factor(X_train_rose$Class, levels = levels(X_train$Class))
+
+  class_counts <- table(X_train$Class)
+  class_weights <- nrow(X_train) / (2 * as.numeric(class_counts))
+
+  models <- list(
+    "RF" = ranger::ranger(Class ~ ., data = X_train),
+    "US + RF" = ranger::ranger(Class ~ ., data = X_train_us),
+    "ROSE + RF" = ranger::ranger(Class ~ ., data = X_train_rose),
+    "CS + RF" = ranger::ranger(Class ~ ., data = X_train,
+                               class.weights = class_weights)
+  )
+
+  scores <- vapply(models, function(model) {
+    predictions <- predict(model, data = X_test)$predictions
+    calc_bacc_class(predictions, X_test$Class)
+  }, numeric(1))
+
+  return(data.frame(
+    Dataset = dataset_name,
+    Method = names(scores),
+    Bal.acc = unname(scores)
+  ))
+}
+
+results_list <- vector("list", length(datasets))
+
+for (i in seq_along(datasets)) {
+  results_list[[i]] <- run_experiment(datasets[[i]], names(datasets)[i], N_test)
+}
+
+results <- do.call(rbind, results_list)
+
+```
+
 <!----------------------------------------------------------------------------->
 
 <!-- EXECUTIVE SUMMARY
@@ -290,14 +360,6 @@ TIP: Note that for each dataset you'll need to do a train-test split, and then i
 NOTE: your `results` dataframe will have `4 * N` rows (since you have 4 methods, each running on N datasets) and 3 columns.
 
 -->
-
-```{r somecode, echo = FALSE}
-# You can add some code here (and/or in other code chunks).
-# Check the R Markdown tips available at the end of the "Coursework General
-# Instructions" if you want to implement caching of long-running code chunks. 
-# Caching can save a lot of time, but needs to be implemented carefully.
-
-```
 
 
 <!----------------------------------------------------------------------------->
