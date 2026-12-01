@@ -128,12 +128,29 @@ c. (3%) Check the class imbalance of your training dataset:
 -->
 
 # Introduction
-In this task, we will continue to explore...
+This task tests whether random undersampling improves the Task I logistic regression for linear B-cell epitope classification. I reuse its fitting, tuning and test splits, model, threshold and balanced accuracy (BA) function.
 
 ```{r intro, echo=FALSE}
-# some code here
+task1 <- readRDS("./Task1_sessionInfo.rds")
+
+X_fit <- task1$required_vars$X_fit$value
+X_tune <- task1$required_vars$X_tune$value
+X_test <- task1$required_vars$X_test$value
+model_bl <- task1$required_vars$model_testing$value
+thr_bl <- task1$required_vars$thres_opt$value
+calc_bacc <- task1$required_vars$calc_bacc$value
+
+rm(task1)
+
+class_counts <- table(X_fit$Class)
+class_props <- class_counts / nrow(X_fit)
 
 ```
+
+The fitting set has `r class_counts[["0"]]` negatives and
+`r class_counts[["1"]]` positives
+(`r sprintf("%.1f", 100 * class_props[["1"]])`% positive).
+BA gives both classes equal weight.
 
 
 <!----------------------------------------------------------------------------->
