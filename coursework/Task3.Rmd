@@ -619,62 +619,62 @@ I used ChatGPT (free tier) for proofreading, minor R debugging and R Markdown fo
 
 <!-------------------------------- END OF TASK -------------------------------->
 
-*****
-
 <!---
-The final code chunk below will check that all required variables have been 
-defined and generate a file that you need to submit together with this Rmd and 
+The final code chunk below will check that all required variables have been
+defined and generate a file that you need to submit together with this Rmd and
 your knitted PDF.
 -->
-
 ```{r CheckAndSave, echo=FALSE}
 # DO NOT CHANGE ANYTHING IN THIS CODE BLOCK
 required_vars <- vector("list")
-required_vars[[1]] <- list(Var = "MY_STUDENT_ID", type = "numeric", checkfunction = "function(.x) is.numeric(.x) & length(.x) == 1")
-required_vars[[2]] <- list(Var = "MY_NAME", type = "chracter", checkfunction = "function(.x) is.character(.x) & length(.x) == 1")
-required_vars[[3]] <- list(Var = "N_test", type = "numeric", checkfunction = "function(.x) is.numeric(.x) & length(.x) == 1")
-required_vars[[4]] <- list(Var = "N", type = "numeric", checkfunction = "function(.x) is.numeric(.x) & length(.x) == 1")
-required_vars[[5]] <- list(Var = "maindata", type = "data.frame", checkfunction = "is.data.frame")
-required_vars[[6]] <- list(Var = "datasets", type = "list", checkfunction = "is.list")
-required_vars[[7]] <- list(Var = "results", type = "data.frame", checkfunction = "is.data.frame")
-
-
+required_vars[[1]] <- list(Var = "MY_STUDENT_ID", type = "numeric", checkfunction
+= "function(.x) is.numeric(.x) & length(.x) == 1")
+required_vars[[2]] <- list(Var = "MY_NAME", type = "character", checkfunction =
+"function(.x) is.character(.x) & length(.x) == 1")
+required_vars[[3]] <- list(Var = "N_test", type = "numeric", checkfunction =
+"function(.x) is.numeric(.x) & length(.x) == 1")
+required_vars[[4]] <- list(Var = "N", type = "numeric", checkfunction =
+"function(.x) is.numeric(.x) & length(.x) == 1")
+required_vars[[5]] <- list(Var = "maindata", type = "data.frame", checkfunction =
+"is.data.frame")
+required_vars[[6]] <- list(Var = "datasets", type = "list", checkfunction =
+"is.list")
+required_vars[[7]] <- list(Var = "results", type = "data.frame", checkfunction =
+"is.data.frame")
 for (i in seq_along(required_vars)){
-  if(exists(required_vars[[i]]$Var)){
-    required_vars[[i]]$value <- get(required_vars[[i]]$Var)
-    eval(parse(text = paste0(".checkfun <- ", required_vars[[i]]$checkfunction)))
-    required_vars[[i]]$isConsistent <- .checkfun(required_vars[[i]]$value)
-  } else {
-    required_vars[[i]]$value <- NA
-    required_vars[[i]]$isConsistent <- NA
-  }
+if(exists(required_vars[[i]]$Var)){
+required_vars[[i]]$value <- get(required_vars[[i]]$Var)
+eval(parse(text = paste0(".checkfun <- ", required_vars[[i]]$checkfunction)))
+required_vars[[i]]$isConsistent <- .checkfun(required_vars[[i]]$value)
+} else {
+required_vars[[i]]$value <- NA
+required_vars[[i]]$isConsistent <- NA
 }
-
+}
 consistent <- sapply(required_vars, \(x) x$isConsistent)
-varnames   <- sapply(required_vars, \(x) x$Var)
-vartypes   <- sapply(required_vars, \(x) x$type)
+varnames <- sapply(required_vars, \(x) x$Var)
+vartypes <- sapply(required_vars, \(x) x$type)
 names(required_vars) <- varnames
-
-missing  <- varnames[is.na(consistent)]
+missing <- varnames[is.na(consistent)]
 mismatch <- varnames[!consistent & !is.na(consistent)]
-
 if(length(missing) > 0){
-  cat("==============================================")
-  warning("The following required variables are missing:")
-  for(i in seq_along(missing)){
-    message("---> ", missing[i], " (", required_vars[[missing[i]]]$type, ")")
-  }
+cat("==============================================")
+warning("The following required variables are missing:")
+for(i in seq_along(missing)){
+message("---> ", missing[i], " (", required_vars[[missing[i]]]$type, ")")
 }
-
+}
 if(length(mismatch) > 0){
-  cat("==============================================")
-  warning("The following required variables are present but either the class or the dimension are wrong")
-  for(i in seq_along(mismatch)){
-    message("---> ", mismatch[i], " (Expected: ", required_vars[[missing[i]]]$type, " | Current : ", class(required_vars[[missing[i]]]$value), ")")
-  }
+cat("==============================================")
+warning("The following required variables are present but either the class or the
+dimension are wrong")
+for(i in seq_along(mismatch)){
+message("---> ", mismatch[i], " (Expected: ", required_vars[[mismatch[i]]]$type,
+" | Current : ", class(required_vars[[mismatch[i]]]$value), ")")
 }
-
+}
 # Save file for submission
-saveRDS(object = list(session_info  = sessionInfo(), required_vars = required_vars), 
-        file = "Task3_sessionInfo.rds")
+saveRDS(object = list(session_info = sessionInfo(), required_vars =
+required_vars),
+file = "Task3_sessionInfo.rds")
 ```
