@@ -1,6 +1,6 @@
 # Original file map
 
-The complete source bundle was located in `~/Desktop/scem`. The repository was created under the supplied SCEM workspace using copies. The source bundle still contains the originals. PDFs, datasets and example files were copied byte for byte.
+This table maps the original course bundle filenames to their repository locations. The initial import preserved the supplied PDFs, datasets and examples byte for byte.
 
 | Original | Repository path | Change |
 | --- | --- | --- |
@@ -22,11 +22,11 @@ The complete source bundle was located in `~/Desktop/scem`. The repository was c
 
 ## Lecturer check-block updates
 
-The resulting chunks match the supplied PDFs after accounting for line wrapping and indentation. All bytes outside the chunks, including the original line endings, instructions and student placeholders, were preserved.
+The initial import applied the supplied check blocks, accounting for PDF line wrapping and indentation. The coursework files have since been completed and the check blocks updated.
 
 - Tasks 1–3 use the lecturer's corrected `character` type label for `MY_NAME` and reference `mismatch[i]` in the mismatch diagnostic.
 - Task 2 also uses index 21 for `pval_2prop`, preserving index 20 for `ci_us_vs_bl`.
-- **Manual review** — The Task 2 update still checks `model_us_tuning` at both indices 12 and 17, although Question 1(e) names the refitted model `model_us`. The published entries were copied as supplied. Check Blackboard or ask the lecturer if a later correction exists.
+- **Manual review** — The Task 2 update still checks `model_us_tuning` at both indices 12 and 17, although Question 1(e) names the refitted model `model_us`. The published entries were copied as supplied. Enrolled students can check the course announcements for later corrections.
 
 ## Paths and dependencies
 
@@ -34,5 +34,5 @@ The resulting chunks match the supplied PDFs after accounting for line wrapping 
 - Task 2 uses Task 1's session file. Its instructions still call the downloaded Task 1 template `Task01.Rmd`. The repository uses the required submission name `Task1.Rmd`. The Task 2 output is `Task2_sessionInfo.rds`.
 - Task 3 uses `maindata.rds` and the Task 1 test-set size, either retrieved from `Task1_sessionInfo.rds` or entered as allowed by the template. It builds on the earlier tasks and has no documented file dependency on the Task 2 session output. The Task 3 output is `Task3_sessionInfo.rds`.
 - The supplied examples use their own inline data or generate their data in the document. The worked solution loads `ggplot2`.
-- `SCEMChecker` was absent from the local R environment at setup. The Task 3 template requires version `0.0.0.9022` or later and leaves the choice of other analysis packages to the student.
+- `SCEMChecker` is required for Task 3 at version `0.0.0.9022` or later. The completed analysis also uses `ROSE` and `ranger`.
 - The supplied submission PDF ends at the heading for creating the ZIP. The general instructions confirm the single-ZIP Blackboard submission.

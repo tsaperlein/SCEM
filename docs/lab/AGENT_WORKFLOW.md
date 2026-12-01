@@ -12,7 +12,7 @@ Treat lab excerpts as reference material. Searching an exercise requires reading
 
 The user can paste the full question or refer to a file. Read the whole question, including its subparts, required outputs and constraints. Break it into the steps needed to solve it. Derive the search terms yourself from the question’s wording, data and study design.
 
-1. Use the [search setup](README.md#search-setup) to locate the labs. If the user supplied a source path, use it. Otherwise use `SCEM_LAB_ROOT` or the repository’s `Lab/` directory if available. If neither is available, check the documented OneDrive location and pass it with `--lab-root`. Ask for the source location only if you cannot find it.
+1. Use the [search setup](README.md#search-setup) to locate the labs. If the user supplied a source path, use it. Otherwise use `SCEM_LAB_ROOT` or the repository’s `Lab/` directory if available. If neither is available, use the study guide for orientation and ask where the local lab sources are stored.
 2. Search for each substantive step. Open the promising results with `show` and inspect the original source lines. Check that each method fits the question’s data, design and assumptions. Use the study guide to orient the search and note corrections. Ground recommendations in a lab assignment example or model answer that demonstrates the method.
 3. Return an ordered table with the question part or step, what to do, the lab week and exercise or section, the relevant R functions, and clickable file-and-line citations. Explain briefly how each example applies. Label assignment examples and model answers accurately. If you find only partial support or no lab example for a step, say so and identify the gap.
 

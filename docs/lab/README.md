@@ -15,13 +15,13 @@ In Codex, type **Lab-only roadmap** and paste the full question, or attach the q
 
 ## Search setup
 
-The original questions and answers live in the separate course `Lab` directory. On the machine with the original OneDrive folder, run this from the repository root.
+Use your local copy of the course `Lab` directory to search original questions and worked answers. Set `SCEM_LAB_ROOT` to the directory containing the `Week N` folders.
 
 ```sh
-export SCEM_LAB_ROOT="$HOME/Library/CloudStorage/OneDrive-UniversityofBristol/Desktop/1. SCEM/Lab"
+export SCEM_LAB_ROOT="/path/to/Lab"
 ```
 
-On another machine, set `SCEM_LAB_ROOT` to the directory containing the `Week N` folders. For a single invocation, pass `--lab-root "/path/to/Lab"` before the subcommand. With neither set, the script looks for `Lab/` at the repository root.
+The [study guide](STUDY_GUIDE.md) is available directly in this repository. For a single invocation, pass `--lab-root "/path/to/Lab"` before the subcommand. With neither set, the script looks for `Lab/` at the repository root.
 
 ```sh
 python3 scripts/lab/lab_search.py search "paired t-test repeated algorithm runs"
