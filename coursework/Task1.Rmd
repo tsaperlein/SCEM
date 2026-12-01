@@ -171,7 +171,7 @@ E <- 0.03
 N_test <- ceiling(z^2 * p * (1 - p) / E^2)
 ```
 
-The large-sample test-set size follows [Montgomery and Runger (2011, Section 8-4)](https://www.oreilly.com/library/view/applied-statistics-and/9780470053041/Chapter08.html).
+The large-sample test-set size follows ([Montgomery and Runger, 2011, §8.4](https://www.oreilly.com/library/view/applied-statistics-and/9780470053041/Chapter08.html)).
 $$
 N_{test}=\left\lceil\frac{z_{1-\alpha/2}^{2}p(1-p)}{E^{2}}\right\rceil
 $$
@@ -218,8 +218,6 @@ d. (15%) Using your fuction `calc_bacc()` and your data in `X_tune`, iterate ove
 ### (a) Further splitting of the training data
 
 ```{r question2a, echo=FALSE}
-set.seed(MY_STUDENT_ID)
-
 N_fit <- floor(0.8 * nrow(X_train))
 
 fit_ids <- sample(nrow(X_train), N_fit, replace = FALSE)
@@ -244,7 +242,7 @@ model_tuning <- glm(
 
 ### (c) Implementing the balanced accuracy function
 
-Following [Irizarry (2019, Section 27.4.5)](https://rafalab.dfci.harvard.edu/dsbook/introduction-to-machine-learning.html#balanced-accuracy-and-f_1-score), predict class 1 if probability exceeds the threshold; otherwise 0.
+Following ([Irizarry, 2019, §27.4.5](https://rafalab.dfci.harvard.edu/dsbook/introduction-to-machine-learning.html#balanced-accuracy-and-f_1-score)), predict class 1 if probability exceeds the threshold; otherwise 0.
 Balanced accuracy weights both classes equally.
 $$
 \text{Sensitivity}=\frac{TP}{TP+FN},\quad
@@ -388,7 +386,7 @@ bal_acc_final <- list(
 )
 ```
 
-As requested, treat balanced accuracy as a proportion ([Montgomery and Runger, 2011, Section 8-4](https://www.oreilly.com/library/view/applied-statistics-and/9780470053041/Chapter08.html)).
+As requested, treat balanced accuracy as a proportion ([Montgomery and Runger, 2011, §8.4](https://www.oreilly.com/library/view/applied-statistics-and/9780470053041/Chapter08.html)).
 $$
 \hat{p}\pm z_{1-\alpha/2}\sqrt{\frac{\hat{p}(1-\hat{p})}{N_{\text{test}}}}
 $$
